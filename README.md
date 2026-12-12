@@ -33,6 +33,8 @@ Blood on the Clocktower is a trademark of The Pandemonium Institute. Nightfall i
 
 ## Quality gate
 
+See the [migration handoff for Claude and maintainers](HANDOFF.md) for acceptance results, environment notes and remaining release checks.
+
 ```sh
 npx playwright install chromium
 npm run check

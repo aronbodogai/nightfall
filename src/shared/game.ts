@@ -9,6 +9,7 @@ import type { MsgKey } from './i18n';
 
 export const MAX_SEATS = 20;
 export const MAX_BAG = 15;
+const MAX_TRAVELLERS = 5;
 export const MAX_PLAYERS = 25;
 export const DAY_CAP = 30;
 export const LOBBY_LIMIT = 30 * 60 * 1000;
@@ -154,6 +155,11 @@ function deal(g: Game): GameError | undefined {
   if (sleeper) sleeper.fakeRole = pick(g, notInPlay) ?? 'archivist';
   // Bluffs: Townsfolk not in play, never the Sleepwalker's character (that would expose them).
   g.bluffs = shuffle(g, notInPlay.filter((id) => id !== sleeper?.fakeRole)).slice(0, 3);
+  // Preserve previous seeds when enough Townsfolk are available.
+  if (g.bluffs.length < 3) {
+    const outsiders = coreRoles(g).filter(r => r.team === 'outsider' && !g.selection.includes(r.id));
+    g.bluffs.push(...shuffle(g, outsiders.map(r => r.id)).slice(0, 3 - g.bluffs.length));
+  }
   g.dealt = true;
   return undefined;
 }
@@ -175,6 +181,7 @@ function announceTravellers(g: Game, list: PlayerState[], at: number) {
 }
 
 function startGame(g: Game, at: number): GameError | undefined {
+  if (g.seats.length < 3) return 'bad_selection';
   if (!g.dealt || seatList(g).some((p) => !isTraveller(g, p) && !p.role)) return 'not_dealt';
   if (seatList(g).some((p) => isTraveller(g, p) && !p.role)) return 'traveller_role';
   g.locked = true;
@@ -369,7 +376,7 @@ function computeDawn(g: Game) {
         used.push({ pid: t.pid, flag: 'sentinelUsed' }); sentinel = true;
         notes.push(L('dawnSentinel', { name: t.name })); continue;
       }
-      if (t.role === 'lucky' && !t.luckyUsed && !t.cursed && !used.some((u) => u.pid === t.pid)) {
+      if (t.role === 'lucky' && !t.luckyUsed && !malfunctioning(t) && !used.some((u) => u.pid === t.pid)) {
         used.push({ pid: t.pid, flag: 'luckyUsed' });
         notes.push(L('dawnLucky', { name: t.name })); continue;
       }
@@ -530,12 +537,14 @@ function endDay(g: Game, mode: 'kill' | 'survive' | 'none', at: number) {
   const block = g.block ? g.players[g.block.pid] : undefined;
   if (block && mode !== 'none') {
     g.executedToday = block.pid; g.lastExecuted = block.pid;
-    if (mode === 'survive') {
+    if (block.role === 'debtor' && !malfunctioning(block)) { g.debtorNight = true; log(g, L('debtor'), at); }
+    const lucky = mode === 'kill' && block.alive && block.role === 'lucky' && !block.luckyUsed && !malfunctioning(block);
+    if (lucky) block.luckyUsed = true;
+    if (mode === 'survive' || lucky) {
       msgAll(g, L('executedSurvives', { name: block.name }), at);
       log(g, L('executedSurvivesLog', { name: block.name }), at);
     } else {
       msgAll(g, L('executed', { name: block.name }), at);
-      if (block.role === 'debtor' && !block.cursed) { g.debtorNight = true; log(g, L('debtor'), at); }
       killPlayer(g, block.pid, 'executed', at);
     }
   } else {
@@ -606,6 +615,7 @@ function host(g: Game, a: HostCommand & { at: number }): Result | GameError | un
     }
     case 'toggle_traveller': {
       if (!seated(g, a.pid)) return 'unknown_player';
+      if (!g.travellerPids.includes(a.pid) && g.travellerPids.length >= MAX_TRAVELLERS) return 'seats_full';
       g.travellerPids = g.travellerPids.includes(a.pid) ? g.travellerPids.filter((x) => x !== a.pid) : [...g.travellerPids, a.pid];
       g.dealt = false;
       return undefined;
@@ -642,7 +652,7 @@ function host(g: Game, a: HostCommand & { at: number }): Result | GameError | un
       if (!p || !g.pending.includes(a.pid)) return 'not_pending';
       if (!g.locked) return 'not_started';
       if (!scriptTravellers(g).some((r) => r.id === a.role)) return 'bad_role';
-      if (g.seats.length >= MAX_SEATS) return 'seats_full';
+      if (g.seats.length >= MAX_SEATS || g.travellerPids.length >= MAX_TRAVELLERS) return 'seats_full';
       g.pending = g.pending.filter((x) => x !== a.pid);
       if (!g.travellerPids.includes(a.pid)) g.travellerPids.push(a.pid);
       const seatedPlayer: PlayerState = { ...resetPlayer(p, true), role: a.role, alignment: a.alignment };

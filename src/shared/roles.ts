@@ -51,4 +51,5 @@ const SETUP: Record<number, SetupCounts> = {
   5: [3, 0, 1, 1], 6: [3, 1, 1, 1], 7: [5, 0, 1, 1], 8: [5, 1, 1, 1], 9: [5, 2, 1, 1],
   10: [7, 0, 2, 1], 11: [7, 1, 2, 1], 12: [7, 2, 2, 1], 13: [9, 0, 3, 1], 14: [9, 1, 3, 1], 15: [9, 2, 3, 1],
 };
-export const setupFor = (players: number): SetupCounts => SETUP[Math.min(15, Math.max(5, players))] ?? [3, 0, 1, 1];
+export const setupFor = (players: number): SetupCounts =>
+  players === 3 || players === 4 ? [players - 2, 0, 1, 1] : SETUP[Math.min(15, Math.max(5, players))] ?? [3, 0, 1, 1];

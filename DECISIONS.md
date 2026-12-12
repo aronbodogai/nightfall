@@ -4,6 +4,10 @@ Choices made where `GAME_RULES.md` was silent, ambiguous or could not be followe
 
 ## Game-specific (2026-12-12)
 
+- **Test tables (agent interpretation, confirm with owner):** trim Townsfolk first from the five-player row for three/four bag seats, preserving one Minion and one Demon. Three seats total minimum; no more than five Traveller slots.
+- **Bluffs (agent interpretation):** preserve prior seeded Townsfolk picks where possible; fill shortages from unused Outsiders. A custom script without three unused good roles cannot supply three distinct legal bluffs.
+- **Execution (agent interpretation):** a functioning Lucky One spends protection on the first otherwise lethal execution; a functioning Debtor triggers on execution even if they survive. Explicit Storyteller death overrides remain available.
+
 Moving Nightfall from the vanilla JavaScript app (`server.js`, `public/*.js`, `src/worker.js`) onto the party-game template.
 
 - **Template stack (owner's call):** seeded TypeScript engine run by the room Durable Object, zod-validated intents, one projection function, React client with JSON translations, MCP server, Vitest and Playwright. The old Node LAN server (`server.js`, Termux) is dropped; LAN play is `npm run dev -- --host`.

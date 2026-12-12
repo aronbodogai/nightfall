@@ -362,6 +362,8 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | m.ghostOff | Ghost votes off. | Szellemszavazat kikapcsolva. |
 | m.scriptImported | Script imported: {name} ({n} characters). | Szkript importálva: {name} ({n} szereplő). |
 | m.builtinSet | Using the built-in Nightfall set | A beépített Nightfall-készlet használatban |
+| m.roleOnly | {role} | {role} |
+| m.abilityOnly | {ability} | {ability} |
 | roles.archivist.name | Archivist | Levéltáros |
 | roles.archivist.ability | On the first night, you learn one character that is in play and one that is not. | Az első éjszakán megtudsz egy szereplőt, aki játékban van, és egyet, aki nincs. |
 | roles.twin.name | Twin | Iker |

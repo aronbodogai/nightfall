@@ -46,6 +46,51 @@ function finishNight(game: Game) {
 const SEVEN = ['archivist', 'twin', 'censustaker', 'cartographer', 'oracle', 'hexer', 'shade'];
 
 describe('lobby', () => {
+  function execution(role: 'lucky' | 'debtor', mode: 'kill' | 'survive') {
+    let game = dealt(5, [role, 'shade', 'hexer', 'oracle', 'twin']);
+    game = run(run(game, host({ type: 'start_game' })), host({ type: 'start_day' }));
+    game.block = { pid: byRole(game, role).pid, votes: 4 };
+    return run(game, host({ type: 'end_day', mode }));
+  }
+  it('keeps Lucky One protection when execution was already nonlethal', () => {
+    expect(byRole(execution('lucky', 'survive'), 'lucky')).toMatchObject({ alive: true, luckyUsed: false });
+  });
+  it('spends Lucky One protection on execution only once', () => {
+    let game = execution('lucky', 'kill');
+    expect(byRole(game, 'lucky')).toMatchObject({ alive: true, luckyUsed: true });
+    game = run(game, host({ type: 'start_day' }));
+    game.block = { pid: byRole(game, 'lucky').pid, votes: 4 };
+    expect(byRole(run(game, host({ type: 'end_day', mode: 'kill' })), 'lucky').alive).toBe(false);
+  });
+  it('triggers Debtor on a surviving execution', () => {
+    expect(execution('debtor', 'survive').debtorNight).toBe(true);
+  });
+  it('fills three distinct good bluffs even with a Sleepwalker at 15 seats', () => {
+    const game = run(run(lobby(15, 4), host({ type: 'random_selection' })), host({ type: 'deal' }));
+    expect(new Set(game.bluffs).size).toBe(3);
+    for (const id of game.bluffs) {
+      expect(['townsfolk', 'outsider']).toContain(roleOf(game, id).team);
+      expect(game.selection).not.toContain(id);
+      expect(id).not.toBe(byRole(game, 'sleepwalker').fakeRole);
+    }
+  });
+  it('rejects a two-seat start', () => {
+    expect(attempt(dealt(2, ['shade', 'twin']), host({ type: 'start_game' }))).toBe('bad_selection');
+  });
+  it('limits Travellers in the lobby and during play', () => {
+    let game = lobby(10);
+    for (const pid of game.seats.slice(5)) game = run(game, host({ type: 'toggle_traveller', pid }));
+    expect.soft(attempt(game, host({ type: 'toggle_traveller', pid: 'p1' }))).toBe('seats_full');
+    game = run(run(run(game, host({ type: 'random_selection' })), host({ type: 'deal' })), host({ type: 'start_game' }));
+    game = run(game, { type: 'join', name: 'Late', kind: 'human', at: clock++ });
+    expect(attempt(game, host({ type: 'seat_traveller', pid: 'p11', role: 'peddler', alignment: 'good', after: null }))).toBe('seats_full');
+  });
+  it.each([3, 4])('deals the adapted five-seat setup at %i', (count) => {
+    const game = run(lobby(count), host({ type: 'random_selection' }));
+    expect(game.selection).toHaveLength(count);
+    expect(game.selection.map(id => roleOf(game, id).team)).toEqual([...Array(count - 2).fill('townsfolk'), 'minion', 'demon']);
+    expect(run(run(game, host({ type: 'deal' })), host({ type: 'start_game' })).phase).toBe('night');
+  });
   it('seats players, refuses bad selections and deals one character each', () => {
     let game = lobby(7);
     expect(game.seats).toEqual(['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7']);
