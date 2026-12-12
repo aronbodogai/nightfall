@@ -95,7 +95,7 @@ export function RoleButton({ role, jinxes, children, className = '' }: { role: R
     <button type="button" className={`role-button ${className}`} onClick={() => setOpen(true)} aria-label={t.t('aboutCharacter', { name: roleName(t, role) })}>
       <RoleArt role={role} size="sm" />
       <span className="role-button-text"><b>{roleName(t, role)}</b>{children}</span>
-      <span className="info" aria-hidden="true">i</span>
+      <span className="info" aria-hidden="true" />
     </button>
     {open && <RoleCard role={role} jinxes={jinxes ?? []} close={() => setOpen(false)} />}
   </>;
