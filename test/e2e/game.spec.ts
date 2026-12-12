@@ -121,9 +121,15 @@ test('a Storyteller runs a full game with five phones, a spectator and a TV', as
   await host.getByRole('button', { name: 'End the day' }).click();
   await host.getByRole('button', { name: /Execute Bence/ }).click();
 
-  // The Storyteller ends the game and every character is revealed.
+  // The random deal can make Bence the Demon. Wait for the execution to resolve
+  // before switching tabs: either Good already won or Night 2 just started.
+  const nightTwo = host.getByRole('heading', { name: /Night 2/ });
+  const revealed = watcher.getByRole('heading', { name: 'Characters', exact: true });
+  await expect.poll(async () => await nightTwo.isVisible() || await revealed.isVisible()).toBe(true);
+  const declare = await nightTwo.isVisible();
   await host.getByRole('button', { name: 'More' }).click();
-  await host.getByRole('button', { name: 'Good wins' }).click();
+  if (declare) await host.getByRole('button', { name: 'Good wins' }).click();
+  await expect.poll(() => audienceStreams[0]!.some(frame => frame.type === 'view' && frame.view.kind === 'audience' && frame.view.winner === 'good')).toBe(true);
   for (const page of [anna, watcher, tv]) await expect(page.getByRole('heading', { name: 'Characters', exact: true })).toBeVisible();
   await expect(host.getByRole('button', { name: 'Export replay' })).toBeVisible();
 
