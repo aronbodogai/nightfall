@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "nightfall-dev",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-08-22",
+  "assets": { "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/mcp", "/.well-known/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "DIRECTORY", "class_name": "Directory" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Directory"] }],
+  "vars": { "LOCAL_DEV": "1", "PUBLIC_ORIGIN": "" },
+  "env": {
+    "e2e": {
+      "vars": { "LOCAL_DEV": "1", "PUBLIC_ORIGIN": "", "MCP_DEV_LOGIN": "1" },
+      "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "DIRECTORY", "class_name": "Directory" }] }
+    }
+  }
+}
