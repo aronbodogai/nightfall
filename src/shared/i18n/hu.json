@@ -252,7 +252,8 @@
     "yourRooms": "Szobáid",
     "day": "Nappal",
     "onBlock": "A vérpadon: {name} ({n})",
-    "narrationCredit": "Szabálynarráció (angol) · elevenlabs.io"
+    "narrationCredit": "Szabálynarráció (angol) · elevenlabs.io",
+    "mcpChoose": "válassz {min}–{max} játékost (promptId {id})"
   },
   "m": {
     "youAre": "A szereplőd: {role}. {ability}",

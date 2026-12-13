@@ -257,6 +257,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | ui.day | Day | Nappal |
 | ui.onBlock | On the block: {name} ({n}) | A vérpadon: {name} ({n}) |
 | ui.narrationCredit | Rules narration · elevenlabs.io | Szabálynarráció (angol) · elevenlabs.io |
+| ui.mcpChoose | choose {min}–{max} (promptId {id}) | válassz {min}–{max} játékost (promptId {id}) |
 | m.youAre | You are the {role}. {ability} | A szereplőd: {role}. {ability} |
 | m.travellerPublic | {name} is the {role} (Traveller). | {name} a(z) {role} (utazó). |
 | m.travellerLog | {name} is the {role} (Traveller, {align}). | {name} a(z) {role} (utazó, {align}). |

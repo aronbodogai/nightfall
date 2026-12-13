@@ -252,7 +252,8 @@
     "yourRooms": "Your rooms",
     "day": "Day",
     "onBlock": "On the block: {name} ({n})",
-    "narrationCredit": "Rules narration · elevenlabs.io"
+    "narrationCredit": "Rules narration · elevenlabs.io",
+    "mcpChoose": "choose {min}–{max} (promptId {id})"
   },
   "m": {
     "youAre": "You are the {role}. {ability}",

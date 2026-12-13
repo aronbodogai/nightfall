@@ -42,7 +42,7 @@ const descriptions: Record<ToolName, string> = {
   create_room: 'Create a room. You become its Storyteller (not a player). Returns the Storyteller credential.',
   join_room: 'Join a room as a labelled agent player, or as a spectator or TV (TV needs the pairing code). Returns your credential.',
   read_view: 'Read the room as your seat sees it, with messages rendered as text in `rendered`.',
-  wait_for_change: 'Wait until your view version differs from `after`, or 25 seconds, then return the view.',
+  wait_for_change: 'Wait until your view version differs from `after`, or 25 seconds, then return the view. The version is a fingerprint of everything your seat sees, not a counter: compare it for equality only.',
   set_agents: 'Storyteller: allow or refuse agent players.',
   pair_tv: 'Storyteller: get a 6-digit TV pairing code, valid 10 minutes.',
   kick: 'Storyteller: remove a player before the game, or a player waiting to be seated during it.',
@@ -170,7 +170,7 @@ function render(view: RoomView, lang: Language) {
   return {
     announce: t.msg(view.announce),
     character: role ? `${t.roleName(role.id, role.name, role.imported)} (${t.team(role.team)}): ${t.roleAbility(role.id, role.ability, role.imported)}` : null,
-    prompt: me?.prompt ? `${t.msg(me.prompt.role)}: ${t.msg(me.prompt.ability)} — choose ${me.prompt.min}–${me.prompt.max} (promptId ${me.prompt.id})` : null,
+    prompt: me?.prompt ? `${t.msg(me.prompt.role)}: ${t.msg(me.prompt.ability)} — ${t.t('mcpChoose', { min: me.prompt.min, max: me.prompt.max, id: me.prompt.id })}` : null,
     inbox: (me?.msgs ?? []).map((entry) => t.msg(entry.text)),
     log: [],
   };
