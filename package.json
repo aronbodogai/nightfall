@@ -1,16 +1,42 @@
 {
   "name": "nightfall",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Mobile-first companion for hidden-role social deduction games (Storyteller + players).",
+  "type": "module",
+  "description": "Phone companion for hidden-role social deduction games (Storyteller + players).",
+  "license": "MIT",
+  "engines": { "node": "24.16.0" },
   "scripts": {
-    "start": "node server.js",
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "creds": "node scripts/check-creds.mjs",
+    "nfr": "node scripts/render-nfr.mjs",
+    "dev": "vite --port 5173 --strictPort",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.mjs\" && vitest run --config vitest.config.ts && vitest run --config vitest.worker.config.ts",
+    "test:e2e": "playwright test",
+    "check": "node scripts/render-nfr.mjs --check && npm run typecheck && npm test && npm run build && node scripts/narration-check.mjs && npm run test:e2e && node scripts/third-party.mjs --check && node scripts/translation-review.mjs --check && node scripts/secret-scan.mjs",
+    "deploy": "wrangler deploy --config dist/nightfall/wrangler.json"
+  },
+  "dependencies": {
+    "jose": "6.2.18",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "wrangler": "^4.40.0"
-  },
-  "engines": { "node": ">=18" },
-  "license": "MIT"
+    "@cloudflare/vite-plugin": "1.70.2",
+    "@cloudflare/vitest-pool-workers": "0.23.0",
+    "@cloudflare/workers-types": "5.20261128.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "4.1.12",
+    "typescript": "6.0.3",
+    "vite": "8.4.0",
+    "vitest": "4.1.12",
+    "wrangler": "4.169.0"
+  }
 }

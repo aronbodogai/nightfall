@@ -1,0 +1,83 @@
+{
+  "$comment": "Derived from GAME_RULES.md by the new-game skill. Every value here fills a placeholder in nfr/BASELINE.md. nfrOverrides and nfrAdditions let the game rules overrule the baseline; each needs a reason that cites GAME_RULES.md.",
+  "name": "Nightfall",
+  "slug": "nightfall",
+  "domain": "nightfall.aroncreates.com",
+  "inspiration": "Blood on the Clocktower by The Pandemonium Institute",
+  "stage": 1,
+  "players": { "min": 5, "max": 20 },
+  "spectators": { "max": 8 },
+  "tv": { "enabled": true, "max": 4 },
+  "rounds": { "count": 30, "hardCap": 30 },
+  "maxGameHours": 6,
+  "lobbyIdleMinutes": 30,
+  "timing": "turn-based",
+  "latencyP95Ms": 250,
+  "settleBudgetMs": 100,
+  "hiddenInformation": true,
+  "seededRandomness": true,
+  "bots": false,
+  "languages": { "required": ["en", "hu"], "optional": [] },
+  "gameLanguageLock": false,
+  "narration": true,
+  "rulesVideo": true,
+  "mcp": true,
+  "offlineLan": true,
+  "nfrOverrides": {
+    "NFR-PERF-2": {
+      "requirement": "Storyteller action resolution (engine apply + projection + broadcast)",
+      "target": "≤ 100 ms server time with 20 seats",
+      "check": "Timer around applyAction and every projection in a Vitest run",
+      "reason": "GAME_RULES §2 and §3: no bots and no rounds that settle on their own; the Storyteller drives every phase"
+    },
+    "NFR-CAP-5": {
+      "requirement": "Game length cap",
+      "target": "A game ends when a team wins, the Storyteller declares a winner, or after day 30 (no winner); the room closes 6 hours after the game starts; idle lobbies close after 30 minutes",
+      "reason": "GAME_RULES §3 and §4.3: nights and days alternate until a team wins; safety cap of 30 days and 6 hours"
+    },
+    "NFR-UX-3": {
+      "target": "`DESIGN.md` is the visual source of truth: tokens on `:root`, dark and light mode, candle gold only for interactive elements",
+      "reason": "GAME_RULES §7 and §6 visual mood: candle gold, not indigo, marks interactive elements"
+    },
+    "NFR-SEC-6": {
+      "check": "Network tab shows no outside requests during a game with the built-in set or a bundled official script (imported custom scripts may link their own art, see NFR-LIC-5)",
+      "reason": "GAME_RULES §4.1: imported Script Tool scripts may carry their own image URLs"
+    },
+    "NFR-LIC-3": {
+      "requirement": "Original content and credited official material",
+      "target": "The built-in set is original; official Blood on the Clocktower data and art come only from the bundled copy of The Pandemonium Institute's toolmaker release, credited in the app and in `public/official/NOTICE.md` under their Community Created Content Policy",
+      "check": "Review names and assets before release; `public/official/manifest.json` records the mirrored commit",
+      "reason": "GAME_RULES §7 and §1: the owner's call to bundle and credit the official release"
+    },
+    "NFR-LIC-5": {
+      "target": "No external requests while playing, except art that an imported custom script links to and a script URL the Storyteller types in the import sheet",
+      "reason": "GAME_RULES §4.1: imported Script Tool scripts may carry their own image URLs and may be loaded from a URL"
+    }
+  },
+  "nfrAdditions": [
+    {
+      "id": "NFR-GAME-1",
+      "area": "Security, fair play and privacy",
+      "requirement": "Storyteller authority",
+      "target": "Only the Storyteller credential can change setup, characters, night steps, votes, phases and the winner; players can only answer their own prompt, request a nomination, exile or duel, vote and leave",
+      "check": "Durable Object test sending every host intent from a player seat gets `forbidden`",
+      "reason": "GAME_RULES §2 and §4.2: the Storyteller decides every ruling"
+    },
+    {
+      "id": "NFR-GAME-2",
+      "area": "Security, fair play and privacy",
+      "requirement": "Imported scripts are bounded",
+      "target": "A script sent to the server is validated with zod: ≤ 200 characters, ≤ 256 KB, text fields length-limited, image URLs http(s) only",
+      "check": "Protocol test with an oversized and a malformed script",
+      "reason": "GAME_RULES §4.1: the Storyteller may import any Script Tool script"
+    },
+    {
+      "id": "NFR-GAME-3",
+      "area": "Local environment and portability",
+      "requirement": "Bundled official release",
+      "target": "Official characters, night sheet, jinxes, art and community scripts load from `public/official/` with no internet; `node scripts/sync-official.mjs` refreshes it and records the commit",
+      "check": "Disconnect the uplink and import Trouble Brewing and one community script",
+      "reason": "GAME_RULES §6: must work with no internet on the LAN, including the bundled official release copy"
+    }
+  ]
+}

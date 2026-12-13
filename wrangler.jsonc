@@ -1,20 +1,15 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "nightfall",
-  "main": "src/worker.js",
-  "compatibility_date": "2026-10-01",
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/ws"]
-  },
-  "durable_objects": {
-    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
-  },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-08-22",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "nightfall.aroncreates.com", "custom_domain": true }],
+  "assets": { "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/mcp", "/.well-known/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "DIRECTORY", "class_name": "Directory" }] },
+  // v1 created the old relay Room; v2 adds the rate-limit directory.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Directory"] }],
   "observability": { "enabled": true },
-
-  // Serve on a subdomain of a zone in your Cloudflare account. Uncomment and adjust:
-  // "routes": [{ "pattern": "nightfall.aroncreates.com", "custom_domain": true }],
-  "workers_dev": true
+  "vars": { "PUBLIC_ORIGIN": "https://nightfall.aroncreates.com" }
 }
