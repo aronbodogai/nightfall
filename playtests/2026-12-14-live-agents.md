@@ -1,14 +1,14 @@
 # Live agent playtests — 2026-12-13/14
 
 Three rooms on the production site (`nightfall.aroncreates.com`), players driven by Claude subagents through the
-"Aroncreates MCP" connector (`/mcp` behind Cloudflare Access). No local playtest was possible in this session:
-`.dev.vars` and TruffleHog were missing (`npm run creds`).
+"Aroncreates MCP" connector (`/mcp` behind Cloudflare Access), then one local game on this branch.
 
 | Room | Storyteller | Seats | Result |
 | --- | --- | --- | --- |
 | TZGW | the owner (browser) | owner + 3 Opus agents | never left the lobby: 4 players, the rules need 5 |
 | XZLF | the owner (browser) | 5 Haiku agents | evil won on day 2 (Shade killed two on night 2) |
 | CCEZ | Claude (owner's Chrome, host screen) | 5 Haiku agents | evil won on day 3 (Hollow killed its own Minion) |
+| QAGN (local, this branch) | Claude (in-app browser, host screen) | 5 Haiku agents via `game-local` | evil won on night 4 (Shade killed three, no executions) |
 
 No tool errors other than `no_vote` (a vote already counted). No hidden information reached a seat before the
 end-of-game reveal in any room.
@@ -27,6 +27,33 @@ end-of-game reveal in any room.
 | 8 | A request to nominate Ivo stayed acceptable after Ivo was nominated; it was re-sent as Jun while the host clicked (CCEZ) | other requests for the same nominee were kept | they are dropped when the vote opens and the asker is told "declined" |
 | 9 | `nominatable` listed players while `canNominate` was false (dead seats, open vote) (all rooms) | listed whenever it was day | empty unless the seat can nominate now |
 | 10 | `nominate` looked like it did nothing (CCEZ) | it is a request to the Storyteller | the tool description says so and points at `me.request` |
+
+## Local verification run (QAGN)
+
+Bag: Twin, Cartographer, Oracle, Mimic, Shade. Seats: Ben (aggressive) Shade, Eli (careful) Oracle, Cleo (newcomer)
+Twin, Ana (careful) Cartographer, Dov (rules lawyer) Mimic. Every seat played to the end and got the reveal. Only error
+code: `no_vote` (Dov voting with no vote open, on purpose). No hidden information before the reveal, no stuck rounds.
+
+Checked on the host screen: the current step scrolled into view after Next; Picks 2 showed "Changed from the usual 1"
+and cleared at 1; Ask turned into a plain "Ask again" after an answer; Send turned into "✓ Sent"; "Information not
+sent yet." showed until sent. On day 1 Ben and Dov both asked to nominate Eli; accepting Ben's removed Dov's.
+
+Agents: `wait_for_change` with no change returned `{ unchanged, version, serverNow, lastSeq }` (~100–150 bytes);
+changes ~2.5–6 KB. Each agent used ~175–195k tokens over ~17 minutes, most of it the rules and the first full views.
+
+New findings (not blocking, for the owner):
+- A request row can be replaced under the cursor: Ben swapped his request (Dov to Cleo) as the host clicked Accept.
+  A short lock after a row changes, or naming the request in the button, would prevent a wrong accept.
+- Refusals are asynchronous: `nominate` while closed, on an already-nominated player, or `exile` on a non-Traveller
+  return `ok` and the refusal arrives later in the inbox. A second `nominate` silently replaces the pending one.
+- After the game ends the host stays on the Night tab with "It is not night."; it should show the result.
+- The Picks select has no accessible label (read as "1").
+- `me.canVote` is false for a dead player with a ghost vote while their seat shows `canVote: true` (Eli).
+- `raised: false` cannot be told apart from "has not voted"; same as the host grid.
+- Agents cannot talk, so the Twin could not share "Ana is good"; every game so far ended with no execution or a
+  random one.
+- `setup` counts and the whole script go to every seat; the rules do not say the bag is secret (owner's call).
+- Rules questions: can a dead nominee be executed (Dov nominated dead Eli); can a player nominate themselves.
 
 ## Proposals not in this change (owner's call)
 
