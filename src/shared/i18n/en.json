@@ -135,6 +135,7 @@
     "noPlayersYet": "Nobody has joined yet.",
     "demonChoseTonight": "The Demon chose {name} tonight.",
     "notVotedYet": "Not answered yet: {names}",
+    "allVoted": "Everyone has answered.",
     "noVote": "no vote",
     "noWinner": "No winner",
     "nobodyOnBlock": "Nobody is on the block: nobody is executed.",

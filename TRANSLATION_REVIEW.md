@@ -139,6 +139,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | ui.noPlayersYet | Nobody has joined yet. | Még senki sem csatlakozott. |
 | ui.demonChoseTonight | The Demon chose {name} tonight. | A Démon ma éjjel {name} játékost választotta. |
 | ui.notVotedYet | Not answered yet: {names} | Még nem válaszolt: {names} |
+| ui.allVoted | Everyone has answered. | Mindenki válaszolt. |
 | ui.noVote | no vote | nincs szavazat |
 | ui.noWinner | No winner | Nincs győztes |
 | ui.nobodyOnBlock | Nobody is on the block: nobody is executed. | Senki sincs a vérpadon: senkit sem végeznek ki. |

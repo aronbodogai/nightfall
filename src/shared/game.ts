@@ -883,7 +883,8 @@ function player(g: Game, id: string, a: PlayerCommand & { at: number }): GameErr
     }
     case 'duel': {
       if (g.phase !== 'day') return 'not_day';
-      if (p.duelUsed || !p.alive) return 'refused';
+      // Only a player who believes they are the Duelist has the button; the engine refuses anyone else too.
+      if (p.duelUsed || !p.alive || shownRole(p) !== 'duelist') return 'refused';
       if (!g.seats.includes(a.target) || a.target === id) return 'bad_targets';
       g.requests = g.requests.filter((r) => !(r.kind === 'duel' && r.pid === id));
       g.requests.push({ id: g.requestSeq++, kind: 'duel', pid: id, target: a.target, ts: at });

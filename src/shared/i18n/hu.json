@@ -135,6 +135,7 @@
     "noPlayersYet": "Még senki sem csatlakozott.",
     "demonChoseTonight": "A Démon ma éjjel {name} játékost választotta.",
     "notVotedYet": "Még nem válaszolt: {names}",
+    "allVoted": "Mindenki válaszolt.",
     "noVote": "nincs szavazat",
     "noWinner": "Nincs győztes",
     "nobodyOnBlock": "Senki sincs a vérpadon: senkit sem végeznek ki.",

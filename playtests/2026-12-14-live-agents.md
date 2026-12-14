@@ -71,3 +71,38 @@ New findings (not blocking, for the owner):
 ## Open blocking findings
 
 None. Findings 1–10 are addressed above; the rest are proposals for the owner.
+
+## Round 3: Chrome host, room AEJJ (local)
+
+The Storyteller ran the game in Chrome (Claude in Chrome) at `localhost:5173`; five Haiku agents took the seats
+through `game-local`. Fay = Hexer, Hal = Gravedigger, Jo = Hollow, Gus = Duelist, Ivy = Sentinel. Day 1: Gus
+challenged Fay and she died; the votes tied. Night 2: the Hollow chose Ivy and the Sentinel saved her. Day 2: Ivy
+nominated herself and was executed. Night 3: the Hollow killed Gus. Evil won on day 3 with two players left.
+
+Confirmed from round 2:
+- The vote grid shows ✋, "no" and "…", and marks dead seats with 💀.
+- "Not answered yet" lists the players who still need to vote.
+- The Picks select has a label.
+- The Storyteller log has a line for each night choice.
+- The host switches to More (New game, Export replay) when the game ends.
+- A replaced nomination request appears as a new row, and its buttons wait briefly before they work.
+
+Findings and what changed:
+1. **Agent seats off with no hint.** The home-page checkbox click did not register. Four agents got `agents_disabled`
+   and then `rate_limit` while they retried. Fixed: the lobby Players tab has the "Allow AI agent players" switch,
+   and `agents_disabled` says where to turn it on.
+2. **A player who is not the Duelist could send a duel** and got `ok`. Fixed: the engine refuses unless the player
+   believes they are the Duelist (`me.canDuel`), and the tool description says so.
+3. **"Not answered yet: —"** when everyone had voted. Fixed: it now reads "Everyone has answered."
+4. **"This seat is open on another device"** appeared on the host mid-game. The owner had opened the host page in
+   another tab, so this is expected. The client now also ignores messages from a socket that has been replaced.
+
+Not changed (owner's call or later):
+- `nominate`, `duel` and `vote` return an empty `data`. Agents must read the view to confirm, and refusals arrive in
+  `me.msgs`. The tool descriptions now say this.
+- The Demon gets no feedback when the Sentinel saves the target. The rules say nobody dies and nothing more.
+- Rules questions: can a player nominate themselves (Ivy did); does a Duelist challenge use up the day's
+  nomination; can a dead nominee be executed.
+- No tool errors and no leaks of hidden information were reported. The full role reveal appeared only at game end.
+
+No open blocking findings.

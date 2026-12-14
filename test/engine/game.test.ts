@@ -337,6 +337,7 @@ describe('a full game', () => {
     // A duel request is resolved by the Storyteller.
     game = run(game, as(duelist.pid, { type: 'duel', target: heir.pid }));
     expect(attempt(game, as(duelist.pid, { type: 'duel', target: duelist.pid }))).toBe('bad_targets');
+    expect(attempt(game, as(heir.pid, { type: 'duel', target: debtor.pid }))).toBe('refused');
     game = run(game, host({ type: 'resolve_duel', id: game.requests.at(-1)!.id, kill: true }));
     expect(game.players[heir.pid]!.alive).toBe(false);
     expect(attempt(game, as(duelist.pid, { type: 'duel', target: debtor.pid }))).toBe('refused');

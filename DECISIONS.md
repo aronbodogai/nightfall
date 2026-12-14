@@ -60,3 +60,6 @@ Platform defaults carried over from Mystery Stock Market and Time Budget. They h
 - **Deploy:** Cloudflare Workers Builds deploys `main`; GitHub Actions runs the `quality` check required to merge.
 - **UI:** dark and light themes from `prefers-color-scheme` with a saved override; up/down and state always carry an arrow or text, never colour alone.
 - **How to Play (owner's call, 2026-12-03):** new games default to an animated, captioned walkthrough and generated English narration, following the scene-based approach in Mystery Stock Market and Time Budget.
+- **Host How to play (Claude, 2026-12-14):** the Storyteller sees the rules pop-up once per device, not once per room; players still see it once per room.
+- **Demon bluffs (Claude, 2026-12-14):** bluffs are stored as role references so each phone shows them in its own language; the old message form failed the state schema.
+- **Duel requests (Claude, 2026-12-14):** only a player shown the Duelist may send a duel request; anyone else is refused, matching the button that only the Duelist sees.

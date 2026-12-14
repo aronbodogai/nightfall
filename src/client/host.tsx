@@ -381,7 +381,7 @@ function Day({ context }: { context: Context }) {
     {vote ? <div className="card stack">
       <h3>{vote.kind === 'exile' ? t.t('exileOf', { name: name(vote.nominee) }) : t.t('voteOn', { a: name(vote.nominator), b: name(vote.nominee) })}</h3>
       <div className="votebig">{view.derived.voteYes} / {view.derived.voteNeed}</div>
-      <p className="small muted">{t.t('notVotedYet', { names: view.derived.voteWaiting.map(name).join(', ') || '—' })}</p>
+      <p className="small muted">{view.derived.voteWaiting.length ? t.t('notVotedYet', { names: view.derived.voteWaiting.map(name).join(', ') }) : t.t('allVoted')}</p>
       <div className="hands">{seats.map((player) => {
         // Three states: hand up, hand down (they answered), and not answered yet, so the Storyteller knows whom to wait for.
         const answer = vote.votes[player.pid];
