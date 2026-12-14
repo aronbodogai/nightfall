@@ -131,7 +131,8 @@ function Room({ session, barProps, report, leave, openRules }: {
 }) {
   const t = useT();
   const { view, status, send, pairing, retry } = useRoom(session, report);
-  const gateKey = `nightfall.rules.${session.code}`;
+  // Players see the rules on entering each room; a Storyteller who has read them once is not stopped again.
+  const gateKey = session.role === 'host' ? 'nightfall.rules.host' : `nightfall.rules.${session.code}`;
   const [gate, setGate] = useState(() => session.role !== 'tv' && !store.get(gateKey, false));
   const closeGate = () => { store.set(gateKey, true); setGate(false); };
   const header = <TopBar {...barProps} status={status === 'connected' ? 'on' : 'off'} title={`Nightfall · ${session.code}`} />;

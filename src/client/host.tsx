@@ -1,7 +1,7 @@
 // The Storyteller's device: lobby and seating, characters and script, the night order, the day's votes,
 // the grimoire and the log. Every button sends an intent; the server decides (NFR-SEC-2).
 import QRCode from 'qrcode';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { UiKey } from '../shared/i18n';
 import { BASE_ROLES, BASE_TRAVELLERS, CORE_TEAMS, isEvilTeam } from '../shared/roles';
 import type { Role } from '../shared/schema';
@@ -24,7 +24,11 @@ export function HostScreen({ view, send, pairing, code, token, leave, openRules 
 }) {
   const game = view.game;
   const [tab, setTab] = useState<Tab>(game.phase === 'night' || game.phase === 'day' ? game.phase : 'town');
-  useEffect(() => { if (game.phase === 'night' || game.phase === 'day') setTab(game.phase); }, [game.phase, game.day, game.night]);
+  useEffect(() => {
+    if (game.phase === 'night' || game.phase === 'day') setTab(game.phase);
+    // The game is over: the winner, a new game and the replay are on More.
+    if (game.phase === 'over') setTab('more');
+  }, [game.phase, game.day, game.night]);
   const roles = useMemo(() => game.script
     ? [...game.script.roles, ...game.script.travellers, ...game.script.fabled]
     : [...BASE_ROLES, ...BASE_TRAVELLERS], [game.script]);
@@ -80,6 +84,8 @@ function Town({ context, code }: { context: Context; code: string }) {
   const waiting = game.pending.map((id) => game.players[id]).filter((player): player is PlayerState => !!player);
   return <section className="stack">
     {!game.locked && <JoinCard code={code} />}
+    {/* Agents are refused while this is off; the setting also lives on More. */}
+    {!game.locked && <label className="check"><input type="checkbox" checked={game.agentsAllowed} onChange={(event) => send({ type: 'set_agents', allowed: event.currentTarget.checked })} /> {t.t('allowAgents')}</label>}
     {game.locked && <TownCircle seats={seats.map((player) => ({
       pid: player.pid, name: player.name, alive: player.alive,
       label: role(player.role) ? roleName(t, role(player.role)) : undefined,
@@ -250,8 +256,14 @@ function Night({ context }: { context: Context }) {
   const t = useT();
   const { view, send, name, role, seats } = context;
   const game = view.game;
+  // Bring the step being run into view: Next sits at the bottom, the new step's controls at the top.
+  useEffect(() => {
+    document.querySelector('.steps .step.current')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [game.night, game.stepIdx]);
   if (game.phase !== 'night') return <p className="muted">{t.t('notNight')}</p>;
   const current = game.steps[game.stepIdx];
+  // Players a Demon chose tonight: their later steps usually do not happen, so they are marked.
+  const demonChose = new Set(game.steps.filter((step) => step.kind === 'role' && role(step.roleId ?? null)?.team === 'demon').flatMap((step) => step.choice));
   return <section className="stack">
     <h2>🌙 {t.t('nightN', { n: game.night })}</h2>
     <ol className="steps">{game.steps.map((step, index) => {
@@ -260,9 +272,9 @@ function Night({ context }: { context: Context }) {
         : `${roleName(t, role(step.roleId ?? null))} · ${name(step.pid)}`;
       return <li key={step.key} className={`step ${index === game.stepIdx ? 'current' : index < game.stepIdx ? 'done' : ''}`}>
         <button type="button" className="ghost block left" aria-current={index === game.stepIdx ? 'step' : undefined} onClick={() => send({ type: 'goto_step', index })}>
-          {label}{step.status === 'answered' ? ' ✓' : step.status === 'prompted' ? ' ⏳' : ''}{step.sent ? ' ✉' : ''}
+          {label}{step.kind === 'role' && role(step.roleId ?? null)?.team !== 'demon' && demonChose.has(step.pid ?? '') ? ' 🗡' : ''}{step.status === 'answered' ? ' ✓' : step.status === 'prompted' ? ' ⏳' : ''}{step.sent ? ' ✉' : ''}
         </button>
-        {index === game.stepIdx && current && <CurrentStep context={context} index={index} notes={info?.notes ?? []} max={info?.max ?? 0} choose={info?.choose ?? 0} />}
+        {index === game.stepIdx && current && <CurrentStep context={context} index={index} demonChose={demonChose.has(step.pid ?? '') && role(step.roleId ?? null)?.team !== 'demon'} notes={info?.notes ?? []} max={info?.max ?? 0} choose={info?.choose ?? 0} usual={info?.usual ?? 0} />}
       </li>;
     })}</ol>
     <div className="grid2">
@@ -276,7 +288,7 @@ function Night({ context }: { context: Context }) {
   </section>;
 }
 
-function CurrentStep({ context, index, notes, max, choose }: { context: Context; index: number; notes: HostView['derived']['steps'][number]['notes']; max: number; choose: number }) {
+function CurrentStep({ context, index, demonChose, notes, max, choose, usual }: { context: Context; index: number; demonChose: boolean; notes: HostView['derived']['steps'][number]['notes']; max: number; choose: number; usual: number }) {
   const t = useT();
   const { view, send, name, role, seats } = context;
   const game = view.game;
@@ -305,15 +317,19 @@ function CurrentStep({ context, index, notes, max, choose }: { context: Context;
   const player = game.players[step.pid ?? ''];
   return <div className="stack">
     {character && <RoleButton role={character}>{player && <span className="small muted"> · {player.name}</span>}</RoleButton>}
+    {demonChose && <p className="small warn">🗡 {t.t('demonChoseTonight', { name: player?.name ?? '?' })}</p>}
     {notes.map((note, position) => <p key={position} className="small warn"><MsgText msg={note} /></p>)}
     {max > 0 && <>
       <div className="row">
-        <button type="button" className="primary" onClick={() => send({ type: 'prompt', key: step.key })}>📱 {t.t('askPlayer')}</button>
+        {/* Asking again replaces the player's prompt, so once they were asked it is a quieter button. */}
+        <button type="button" className={step.status === 'pending' ? 'primary' : ''} onClick={() => send({ type: 'prompt', key: step.key })}>
+          📱 {step.status === 'pending' ? t.t('askPlayer') : t.t('askAgain')}</button>
         <label className="field inline">{t.t('picks')}
-          <select value={step.chooseN ?? choose} onChange={(event) => send({ type: 'set_choose', key: step.key, n: Number(event.currentTarget.value) })}>
+          <select aria-label={t.t('picks')} value={step.chooseN ?? choose} onChange={(event) => send({ type: 'set_choose', key: step.key, n: Number(event.currentTarget.value) })}>
             {[0, 1, 2, 3].map((value) => <option key={value} value={value}>{value}</option>)}
           </select></label>
       </div>
+      {max !== usual &&<p className="small warn">{t.t('picksChanged', { n: usual })}</p>}
       <p className="small muted">{t.t('orChooseFor', { name: player?.name ?? '?' })} {step.choice.length ? `· ${t.t('chose', { names: step.choice.map(name).join(', ') })}` : ''}</p>
       <TownCircle seats={seats.map((seat) => ({ pid: seat.pid, name: seat.name, alive: seat.alive }))} selected={step.choice} onPick={(pid) => send({ type: 'host_choose', key: step.key, pid })} />
     </>}
@@ -321,8 +337,20 @@ function CurrentStep({ context, index, notes, max, choose }: { context: Context;
     {suggestion && <p className="small">{t.t('trueAnswer', { text: suggestion })}</p>}
     <label className="field">{t.t('infoToSend')}
       <textarea value={text} maxLength={2000} onChange={(event) => setText(event.currentTarget.value)} placeholder={t.t('infoFor', { name: player?.name ?? '?' })} /></label>
-    <button type="button" className="block" disabled={!text.trim()} onClick={() => send({ type: 'send_info', key: step.key, text: text.trim() })}>✉ {t.t('sendInfo')}</button>
+    {/* Sent text stays in the box; the button only wakes again once the text is changed. */}
+    {step.sent && text.trim() === step.sent
+      ? <button type="button" className="block" disabled>✓ {t.t('infoSent')}</button>
+      : <button type="button" className="block" disabled={!text.trim()} onClick={() => send({ type: 'send_info', key: step.key, text: text.trim() })}>✉ {t.t('sendInfo')}</button>}
+    {suggestion && !step.sent && <p className="small warn">{t.t('infoNotSent')}</p>}
   </div>;
+}
+
+// A new request can appear where the Storyteller is about to tap (a player replaced theirs). Its buttons wake
+// after a moment, so a tap meant for the old row never accepts the new one.
+function RequestRow({ children }: { children: ReactNode }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => { const timer = setTimeout(() => setArmed(true), 800); return () => clearTimeout(timer); }, []);
+  return <fieldset className="row request" disabled={!armed}>{children}</fieldset>;
 }
 
 function Day({ context }: { context: Context }) {
@@ -340,7 +368,7 @@ function Day({ context }: { context: Context }) {
       <button type="button" className={game.nomsOpen ? 'okb' : 'primary'} disabled={!!vote} onClick={() => send({ type: 'toggle_noms' })}>{t.t(game.nomsOpen ? 'closeNoms' : 'openNoms')}</button></div>
     {game.requests.length > 0 && <div className="card stack">
       <h3>{t.t('requests')}</h3>
-      {game.requests.map((request) => <div key={request.id} className="row">
+      {game.requests.map((request) => <RequestRow key={request.id}>
         <span className="grow">{t.t(request.kind === 'nominate' ? 'reqNominate' : request.kind === 'exile' ? 'reqExile' : 'reqDuel', { a: name(request.pid), b: name(request.target) })}</span>
         {request.kind === 'duel' ? <>
           <span className="small muted">{t.t('realRoles', { a: roleName(t, context.role(game.players[request.pid]?.role ?? null)), b: roleName(t, context.role(game.players[request.target]?.role ?? null)) })}</span>
@@ -348,15 +376,18 @@ function Day({ context }: { context: Context }) {
           <button type="button" className="sm" onClick={() => send({ type: 'resolve_duel', id: request.id, kill: false })}>{t.t('nothing')}</button>
         </> : <button type="button" className="sm primary" disabled={!!vote} onClick={() => send({ type: 'accept_request', id: request.id })}>{t.t('accept')}</button>}
         <button type="button" className="sm" onClick={() => send({ type: 'drop_request', id: request.id })}>{t.t('decline')}</button>
-      </div>)}
+      </RequestRow>)}
     </div>}
     {vote ? <div className="card stack">
       <h3>{vote.kind === 'exile' ? t.t('exileOf', { name: name(vote.nominee) }) : t.t('voteOn', { a: name(vote.nominator), b: name(vote.nominee) })}</h3>
       <div className="votebig">{view.derived.voteYes} / {view.derived.voteNeed}</div>
+      <p className="small muted">{view.derived.voteWaiting.length ? t.t('notVotedYet', { names: view.derived.voteWaiting.map(name).join(', ') }) : t.t('allVoted')}</p>
       <div className="hands">{seats.map((player) => {
-        const raised = vote.votes[player.pid] === true;
-        return <button key={player.pid} type="button" className={`hand ${raised ? 'yes' : 'no'}`} aria-pressed={raised} onClick={() => send({ type: 'host_vote', pid: player.pid, yes: !raised })}>
-          <span>{player.name}</span><b>{raised ? '✋' : '—'}</b></button>;
+        // Three states: hand up, hand down (they answered), and not answered yet, so the Storyteller knows whom to wait for.
+        const answer = vote.votes[player.pid];
+        const raised = answer === true;
+        return <button key={player.pid} type="button" className={`hand ${raised ? 'yes' : 'no'} ${answer === undefined ? 'novote' : ''}`} aria-pressed={raised} onClick={() => send({ type: 'host_vote', pid: player.pid, yes: !raised })}>
+          <span>{player.alive ? '' : '💀 '}{player.name}</span><b>{raised ? '✋' : answer === false ? t.t('no') : '…'}</b></button>;
       })}</div>
       <div className="grid2">
         <button type="button" onClick={() => send({ type: 'cancel_vote' })}>{t.t('cancelVote')}</button>
@@ -368,7 +399,7 @@ function Day({ context }: { context: Context }) {
         <label className="field">{t.t('nominator')}<select value={nominator} onChange={(event) => setNominator(event.currentTarget.value)}>
           <option value="">—</option>{seats.filter((player) => player.alive && !player.nominated).map((player) => <option key={player.pid} value={player.pid}>{player.name}</option>)}</select></label>
         <label className="field">{t.t('nominee')}<select value={nominee} onChange={(event) => setNominee(event.currentTarget.value)}>
-          <option value="">—</option>{seats.filter((player) => !player.wasNominated).map((player) => <option key={player.pid} value={player.pid}>{player.name}</option>)}</select></label>
+          <option value="">—</option>{seats.filter((player) => player.alive && !player.wasNominated).map((player) => <option key={player.pid} value={player.pid}>{player.name}</option>)}</select></label>
       </div>
       <button type="button" className="primary block" disabled={!nominator || !nominee} onClick={() => { send({ type: 'open_vote', nominator, nominee }); setNominator(''); setNominee(''); }}>{t.t('openVote')}</button>
       {travellers.length > 0 && <div className="row">{travellers.filter((player) => !game.exiledToday.includes(player.pid)).map((player) =>

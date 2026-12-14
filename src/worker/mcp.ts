@@ -40,9 +40,9 @@ const toolNames = Object.keys(tools) as [ToolName, ...ToolName[]];
 const descriptions: Record<ToolName, string> = {
   read_rules: 'Read the rules of Nightfall and every built-in character, in English or Hungarian.',
   create_room: 'Create a room. You become its Storyteller (not a player). Returns the Storyteller credential.',
-  join_room: 'Join a room as a labelled agent player, or as a spectator or TV (TV needs the pairing code). Returns your credential.',
+  join_room: 'Join a room as a labelled agent player, or as a spectator or TV (TV needs the pairing code). Returns your credential; call read_view next to see your seat id (me.pid).',
   read_view: 'Read the room as your seat sees it, with messages rendered as text in `rendered`.',
-  wait_for_change: 'Wait until your view version differs from `after`, or 25 seconds, then return the view. The version is a fingerprint of everything your seat sees, not a counter: compare it for equality only.',
+  wait_for_change: 'Wait until your view version differs from `after`, or 50 seconds. If nothing changed you get only `{ unchanged: true, version }`. If something changed you usually get `changes`: only what changed since your last reply, at any depth. Merge it into your copy: objects are merged field by field, null means a field was removed, and a list that only grew (messages, log, nominations) comes as `<name>Added` with just the new entries; any other list comes whole. `rendered` likewise holds only what changed (`inboxAdded` for new messages). When the server has no record of your last view you get the whole view instead, without the script (read_view has it). Always pass the returned `version` as the next `after`. The version is a fingerprint of the game as your seat sees it (who is online is left out), not a counter: compare it for equality only.',
   set_agents: 'Storyteller: allow or refuse agent players.',
   pair_tv: 'Storyteller: get a 6-digit TV pairing code, valid 10 minutes.',
   kick: 'Storyteller: remove a player before the game, or a player waiting to be seated during it.',
@@ -88,10 +88,10 @@ const descriptions: Record<ToolName, string> = {
   declare_winner: 'Storyteller: end the game with a winner (good, evil or none).',
   new_game: 'Storyteller (after a game): start a new game with the same players.',
   answer: 'Player (night): answer your prompt with the chosen player ids.',
-  nominate: 'Player (day, nominations open): ask the Storyteller to nominate a player.',
-  vote: 'Player: raise (yes) or lower your hand in the open vote.',
-  exile: 'Player (day): call for the exile of a Traveller.',
-  duel: 'Player (day): claim to be the Duelist and challenge a player.',
+  nominate: 'Player (day, nominations open): ask the Storyteller to nominate a player. It is a request: `me.request` shows it until the Storyteller opens the vote or declines it. A new request replaces your pending one. `ok` means it was received: if it breaks a rule (nominations closed, already nominated today) the refusal arrives as a message in `me.msgs`. Pick targets from `me.nominatable`.',
+  vote: 'Player: raise (yes) or lower your hand in the open vote. `me.canVote` is true when you may vote on the open vote now; `seats[].canVote` says whether a player still has a vote at all (alive, or dead with an unspent ghost vote).',
+  exile: 'Player (day): call for the exile of a Traveller (targets in `me.exilable`). A refusal arrives as a message in `me.msgs`.',
+  duel: 'Player (day): as the Duelist, challenge a player once per game. Only when me.canDuel is true (otherwise refused). ok means the request reached the Storyteller, who resolves it; the result is announced to everyone.',
   cancel_request: 'Player: withdraw your pending request.',
   leave: 'Player: leave the room. Before the game your seat goes; during it the Storyteller keeps it.',
 };
@@ -115,7 +115,14 @@ const outputs: Record<ToolName, z.ZodType> = {
   create_room: sessionSchema,
   join_room: sessionSchema,
   read_view: agentView,
-  wait_for_change: agentView,
+  wait_for_change: z.union([
+    z.strictObject({ unchanged: z.literal(true), version: z.string(), serverNow: z.number(), lastSeq: z.number().int().nonnegative() }),
+    agentView.extend({ view: z.record(z.string(), z.unknown()) }),
+    z.strictObject({
+      changes: z.record(z.string(), z.unknown()), version: z.string(), serverNow: z.number(), lastSeq: z.number().int().nonnegative(),
+      rendered: z.record(z.string(), z.unknown()),
+    }),
+  ]),
 };
 const failure = z.strictObject({ ok: z.literal(false), code: errors, message: z.string() });
 const outputSchema = (name: ToolName) => z.union([
@@ -176,6 +183,43 @@ function render(view: RoomView, lang: Language) {
   };
 }
 
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+// The fields of `next` that differ from `before`, at any depth: objects are compared field by field, a removed
+// field is null, and a list that only grew is sent as `<key>Added` with just the new entries.
+function delta(before: Record<string, unknown>, next: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of new Set([...Object.keys(before), ...Object.keys(next)])) {
+    if (key === 'version' || key === 'script') continue;
+    const a = before[key]; const b = next[key];
+    if (same(a, b)) continue;
+    if (isRecord(a) && isRecord(b)) {
+      out[key] = delta(a, b);
+    } else if (Array.isArray(a) && Array.isArray(b) && b.length > a.length && a.every((entry, i) => same(entry, b[i]))) {
+      out[`${key}Added`] = b.slice(a.length);
+    } else out[key] = b ?? null;
+  }
+  return out;
+}
+
+// read_view sends the whole view. A long poll repeats itself, so wait_for_change sends only the version when
+// nothing changed, only the changed fields when the room still has the view this seat saw last, and otherwise
+// the view without the script, which only changes in the lobby and is in read_view.
+export function viewReply(data: { view: RoomView; serverNow: number; lastSeq: number; previous?: RoomView }, after: string | undefined, lang: Language) {
+  const { view, serverNow, lastSeq, previous } = data;
+  if (after === undefined) return { view, serverNow, lastSeq, rendered: render(view, lang) };
+  if (view.version === after) return { unchanged: true as const, version: view.version, serverNow, lastSeq };
+  if (previous) {
+    return {
+      changes: delta(previous as unknown as Record<string, unknown>, view as unknown as Record<string, unknown>),
+      version: view.version, serverNow, lastSeq,
+      rendered: delta(render(previous, lang), render(view, lang)),
+    };
+  }
+  const { script: _script, ...lean } = view as RoomView & { script?: unknown };
+  return { view: lean, serverNow, lastSeq, rendered: render(view, lang) };
+}
+
 type Reply = { ok: true; data: unknown } | { ok: false; code: ErrorCode };
 async function call(env: Env, principal: string, name: ToolName, args: Record<string, unknown>): Promise<Reply> {
   const lang = (args.language as Language | undefined) ?? 'en';
@@ -188,13 +232,13 @@ async function call(env: Env, principal: string, name: ToolName, args: Record<st
   const { code, token: secret, language: _language, ...input } = args as { code: string; token: string; language?: string };
   // The Durable Object stub's RPC types are too deep for the checker here; these are the Room methods' types.
   const room = env.ROOMS.getByName(code) as unknown as {
-    agentView(secret: string, principal: string, after?: string): Promise<{ ok: true; data: { view: RoomView; serverNow: number; lastSeq: number } } | { ok: false; code: ErrorCode }>;
+    agentView(secret: string, principal: string, after?: string): Promise<{ ok: true; data: { view: RoomView; serverNow: number; lastSeq: number; previous?: RoomView } } | { ok: false; code: ErrorCode }>;
     agentAction(secret: string, principal: string, intent: Intent): Promise<Reply>;
   };
   if (name === 'read_view' || name === 'wait_for_change') {
     const after = name === 'wait_for_change' ? (input as { after?: string }).after : undefined;
     const reply = await room.agentView(secret, principal, after);
-    return reply.ok ? { ok: true, data: { ...reply.data, rendered: render(reply.data.view, lang) } } : reply;
+    return reply.ok ? { ok: true, data: viewReply(reply.data, after, lang) } : reply;
   }
   const action = intentTools[name].safeParse({ ...input, type: name });
   return action.success ? room.agentAction(secret, principal, action.data as Intent) : { ok: false, code: 'bad_input' };
@@ -223,7 +267,7 @@ export async function handleMcp(request: Request, env: Env) {
     protocolVersion: typeof params?.protocolVersion === 'string' && supportedVersions.includes(params.protocolVersion) ? params.protocolVersion : supportedVersions[0],
     capabilities: { tools: {} },
     serverInfo: { name: 'nightfall', version: '2.0.0' },
-    instructions: 'Nightfall: a social deduction game run by a Storyteller. Call read_rules first. Use read_view and wait_for_change to follow the game; every action needs a fresh, increasing `seq`.',
+    instructions: 'Nightfall: a social deduction game run by a Storyteller. Call read_rules first. Use read_view and wait_for_change to follow the game; every action needs a fresh, increasing `seq` (wait_for_change and read_view take no seq). Players need join_room, read_view, wait_for_change, answer, nominate, vote and leave: if your client loads tools on demand, load all of them at once.',
   });
   if (method === 'ping') return result({});
   if (method === 'tools/list') return result({ tools: toolNames.map((name) => ({

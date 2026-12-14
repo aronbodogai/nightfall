@@ -68,7 +68,7 @@ export type MsgNode = { k: string; v?: Record<string, Param> };
 export type Param = string | number | RoleRef | AbilityRef | TeamRef | MsgNode | Param[];
 export type Msg = string | MsgNode | Msg[];
 
-const roleRef = z.strictObject({ role: z.string().max(40), n: z.string().max(60), i: z.boolean() });
+export const roleRef = z.strictObject({ role: z.string().max(40), n: z.string().max(60), i: z.boolean() });
 const abilityRef = z.strictObject({ ability: z.string().max(40), n: z.string().max(600), i: z.boolean() });
 export const param: z.ZodType<Param> = z.lazy(() => z.union([
   z.string().max(2000), z.number(), roleRef, abilityRef, z.strictObject({ team }), msgNode, z.array(param).max(40),

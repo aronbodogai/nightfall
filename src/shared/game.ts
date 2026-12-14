@@ -3,7 +3,7 @@
 // exactly (NFR-REL-1). The Storyteller decides every ruling (GAME_RULES §4.2); the engine applies them.
 import type { HostCommand, PlayerCommand } from './intents';
 import { BASE_ROLES, BASE_TRAVELLERS, isEvilTeam, setupFor } from './roles';
-import type { Msg, MsgNode, Param, Role, SetupCounts } from './schema';
+import type { Msg, MsgNode, Param, Role, RoleRef, SetupCounts } from './schema';
 import type { Dawn, Game, PlayerState, Step, Vote } from './state';
 import type { MsgKey } from './i18n';
 
@@ -349,9 +349,9 @@ function sendMinionInfo(g: Game, at: number) {
 }
 function sendDemonInfo(g: Game, at: number) {
   const { demon, minions } = minionInfo(g);
-  const bluffs = g.bluffs.map((id) => roleRef(roleOf(g, id)));
+  const bluffs = g.bluffs.map((id) => roleRef(roleOf(g, id)) as RoleRef);
   for (const d of demon) {
-    d.evilInfo = { minions: minions.map((x) => x.name), bluffs: bluffs as Msg[] };
+    d.evilInfo = { minions: minions.map((x) => x.name), bluffs };
     msg(g, d.pid, L('demonInfo', { minions: minions.length ? minions.map((x) => x.name) : L('none'), bluffs }), at);
   }
 }
@@ -453,6 +453,7 @@ export function nominationProblem(g: Game, nominator: string, nominee: string): 
   const a = g.players[nominator]; const b = g.players[nominee];
   if (!a || !b || !g.seats.includes(nominator) || !g.seats.includes(nominee)) return L('unknownPlayer');
   if (!a.alive) return L('deadCannotNominate', { name: a.name });
+  if (!b.alive) return L('deadCannotBeNominated', { name: b.name });
   if (a.nominated) return L('alreadyNominated', { name: a.name });
   if (b.wasNominated) return L('wasNominated', { name: b.name });
   if (g.vote) return L('voteInProgress');
@@ -463,6 +464,9 @@ function openVote(g: Game, nominator: string, nominee: string, at: number): Game
   const a = g.players[nominator] as PlayerState; const b = g.players[nominee] as PlayerState;
   a.nominated = true; b.wasNominated = true;
   g.requests = g.requests.filter((r) => !(r.kind === 'nominate' && r.pid === nominator));
+  // Other requests to nominate the same player can no longer be accepted: drop them and tell the asker.
+  for (const r of g.requests.filter((x) => x.kind === 'nominate' && x.target === nominee)) msg(g, r.pid, L('requestSuperseded', { name: b.name }), at);
+  g.requests = g.requests.filter((r) => !(r.kind === 'nominate' && r.target === nominee));
   log(g, L('nominates', { a: a.name, b: b.name }), at);
   if (a.role === 'hothead' && !a.cursed && !isEvil(g, b)) killPlayer(g, a.pid, 'Hothead', at);
   if (g.winner) return undefined;
@@ -703,6 +707,7 @@ function host(g: Game, a: HostCommand & { at: number }): Result | GameError | un
       if (g.phase !== 'night') return 'not_night';
       if (!st || st.kind !== (a.type === 'send_minion_info' ? 'minion_info' : 'demon_info')) return 'bad_step';
       if (a.type === 'send_minion_info') sendMinionInfo(g, at); else sendDemonInfo(g, at);
+      st.status = 'answered';
       g.stepIdx += 1; enterStep(g);
       return undefined;
     }
@@ -848,7 +853,11 @@ function player(g: Game, id: string, a: PlayerCommand & { at: number }): GameErr
       if (targets.length !== a.targets.length || targets.length < p.prompt.min || targets.length > p.prompt.max) return 'bad_targets';
       if (p.prompt.notSelf && targets.includes(id)) return 'bad_targets';
       const st = stepByKey(g, p.prompt.step);
-      if (st) { st.choice = targets; st.status = 'answered'; applyImmediateEffects(g, st); refreshSuggestion(g, st); }
+      if (st) {
+        st.choice = targets; st.status = 'answered'; applyImmediateEffects(g, st); refreshSuggestion(g, st);
+        // The Storyteller's log keeps every night choice, so a night can be reconstructed afterwards.
+        log(g, L('choiceLog', { name: p.name, role: roleRef(roleOf(g, st.roleId)), names: targets.map((x) => pname(g, x)).join(', ') }), at);
+      }
       p.prompt = null;
       return undefined;
     }
@@ -876,7 +885,8 @@ function player(g: Game, id: string, a: PlayerCommand & { at: number }): GameErr
     }
     case 'duel': {
       if (g.phase !== 'day') return 'not_day';
-      if (p.duelUsed || !p.alive) return 'refused';
+      // Only a player who believes they are the Duelist has the button; the engine refuses anyone else too.
+      if (p.duelUsed || !p.alive || shownRole(p) !== 'duelist') return 'refused';
       if (!g.seats.includes(a.target) || a.target === id) return 'bad_targets';
       g.requests = g.requests.filter((r) => !(r.kind === 'duel' && r.pid === id));
       g.requests.push({ id: g.requestSeq++, kind: 'duel', pid: id, target: a.target, ts: at });

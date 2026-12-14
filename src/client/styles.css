@@ -19,6 +19,8 @@ h1 { font-size: 1.5rem; } h2 { font-size: 1.2rem; } h3 { font-size: 1rem; color:
 .muted { color: var(--muted); } .small { font-size: .85rem; } .center { text-align: center; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .row > .grow { flex: 1; min-width: 0; }
+fieldset.request { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset.request:disabled { opacity: 0.6; }
 .stack > * + * { margin-top: 8px; }
 button, .btn { appearance: none; border: 1px solid var(--line); background: var(--panel2); color: var(--text); border-radius: 12px;
   min-height: var(--tap); padding: 0 16px; font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }

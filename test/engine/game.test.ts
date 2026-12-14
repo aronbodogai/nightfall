@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { applyAction, createGame, isEvil, replay, roleOf, seatList, type Action } from '../../src/shared/game';
 import type { HostCommand, PlayerCommand } from '../../src/shared/intents';
-import { project } from '../../src/shared/projection';
+import { project, quietVersion } from '../../src/shared/projection';
 import { BASE_ROLES } from '../../src/shared/roles';
 import { parse } from '../../src/shared/script';
 import type { Game } from '../../src/shared/state';
@@ -160,6 +160,7 @@ describe('a full game', () => {
     expect(attempt(game, host({ type: 'send_demon_info' }))).toBe('bad_step');
     game = run(game, host({ type: 'send_minion_info' }));
     expect(game.players[minion.pid]!.evilInfo?.demon).toEqual([demon.name]);
+    expect(game.steps.find((s) => s.kind === 'minion_info')?.status).toBe('answered');
     game = run(game, host({ type: 'send_demon_info' }));
     expect(game.players[demon.pid]!.evilInfo?.minions).toEqual([minion.name]);
     expect(game.players[demon.pid]!.evilInfo?.bluffs).toHaveLength(3);
@@ -172,6 +173,8 @@ describe('a full game', () => {
     expect(attempt(game, as(minion.pid, { type: 'answer', promptId: prompt.id, targets: ['p1', 'p2'] }))).toBe('bad_targets');
     const oracle = byRole(game, 'oracle');
     game = run(game, as(minion.pid, { type: 'answer', promptId: prompt.id, targets: [oracle.pid] }));
+    // The Storyteller's log keeps the choice.
+    expect(game.log.at(-1)?.text).toMatchObject({ k: 'choiceLog' });
     expect(game.players[oracle.pid]!.cursed).toBe(true);
     expect(game.players[minion.pid]!.prompt).toBeNull();
     // Information steps get a suggested true answer; the Storyteller sends text.
@@ -199,11 +202,18 @@ describe('a full game', () => {
     expect(game.players[a!.pid]!.msgs.at(-1)?.text).toMatchObject({ k: 'nomsNotOpen' });
     game = run(game, host({ type: 'toggle_noms' }));
     game = run(game, as(a!.pid, { type: 'nominate', target: demon.pid }));
+    const other = seatList(game).find((player) => player.pid !== a!.pid && player.pid !== demon.pid)!;
+    game = run(game, as(other.pid, { type: 'nominate', target: demon.pid }));
     const request = game.requests[0]!;
     game = run(game, host({ type: 'accept_request', id: request.id }));
     expect(game.vote?.nominee).toBe(demon.pid);
+    // A second request to nominate the same player can no longer be accepted: it goes, and its asker hears.
+    expect(game.requests.some((entry) => entry.target === demon.pid)).toBe(false);
+    expect(game.players[other.pid]!.msgs.at(-1)?.text).toMatchObject({ k: 'requestSuperseded' });
     expect(attempt(game, host({ type: 'end_day', mode: 'kill' }))).toBe('vote_open');
+    expect(hostView.parse(project(game, { role: 'host' })).derived.voteWaiting).toHaveLength(seatList(game).length);
     for (const player of seatList(game)) game = run(game, as(player.pid, { type: 'vote', yes: player.pid !== demon.pid }));
+    expect(hostView.parse(project(game, { role: 'host' })).derived.voteWaiting).toEqual([]);
     game = run(game, host({ type: 'close_vote' }));
     expect(game.block).toEqual({ pid: demon.pid, votes: 6 });
     game = run(game, host({ type: 'end_day', mode: 'kill' }));
@@ -328,8 +338,11 @@ describe('a full game', () => {
     // A duel request is resolved by the Storyteller.
     game = run(game, as(duelist.pid, { type: 'duel', target: heir.pid }));
     expect(attempt(game, as(duelist.pid, { type: 'duel', target: duelist.pid }))).toBe('bad_targets');
+    expect(attempt(game, as(heir.pid, { type: 'duel', target: debtor.pid }))).toBe('refused');
     game = run(game, host({ type: 'resolve_duel', id: game.requests.at(-1)!.id, kill: true }));
     expect(game.players[heir.pid]!.alive).toBe(false);
+    // A dead player cannot be nominated.
+    expect(attempt(game, host({ type: 'open_vote', nominator: duelist.pid, nominee: heir.pid }))).toBe('refused');
     expect(attempt(game, as(duelist.pid, { type: 'duel', target: debtor.pid }))).toBe('refused');
     expect(attempt(game, host({ type: 'resolve_duel', id: 999, kill: false }))).toBe('no_request');
     // The Witness learns an evil player when they die.
@@ -550,6 +563,12 @@ describe('projection', () => {
     expect(audience.seats.filter((seat) => seat.travellerRole).length).toBe(1);
     expect(audience.waiting.map((entry) => entry.name)).toEqual(['Watcher']);
     expect(audience.reveal).toBeNull();
+    // The agents' version ignores who is online, but not the game.
+    for (const viewer of [{ role: 'host' }, { role: 'tv' }, { role: 'player', pid: 'p1' }] as const) {
+      expect(quietVersion(project(game, viewer, online))).toBe(quietVersion(project(game, viewer, new Set())));
+      expect(project(game, viewer, online).version).not.toBe(project(game, viewer, new Set()).version);
+    }
+    expect(quietVersion(project(game, { role: 'tv' }))).not.toBe(quietVersion(project(run(game, host({ type: 'set_alive', pid: 'p2', alive: false })), { role: 'tv' })));
     const text = JSON.stringify(audience);
     for (const hidden of ['secret-for-p1', 'evilInfo', 'fakeRole', 'bluffs', 'selection', 'reminders', '"msgs"', 'prompt']) expect(text).not.toContain(hidden);
     for (const player of seatList(game)) {

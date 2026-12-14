@@ -13,6 +13,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | ui.aliveCount | {alive} of {total} alive | {total} játékosból {alive} él |
 | ui.allowAgents | Allow AI agent players (labelled 🤖) | MI-ügynök játékosok engedélyezése (🤖 jelöléssel) |
 | ui.askPlayer | Ask the player to choose | Kérd meg a játékost, hogy válasszon |
+| ui.askAgain | Ask again | Kérdezd újra |
 | ui.back | Back | Vissza |
 | ui.backHome | Back to start | Vissza a kezdőlapra |
 | ui.bagPlayers | {n} players get a character from the bag (Travellers not counted). | {n} játékos kap karaktert a zsákból (az utazók nem számítanak). |
@@ -89,6 +90,8 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | ui.inbox | Inbox | Üzenetek |
 | ui.inboxOf | Messages to {name} | Üzenetek neki: {name} |
 | ui.infoFor | Information for {name} | Információ neki: {name} |
+| ui.infoNotSent | Information not sent yet. | Az információt még nem küldted el. |
+| ui.infoSent | Sent | Elküldve |
 | ui.infoToSend | Information to send | Elküldendő információ |
 | ui.jinxes | Jinxes | Rontások |
 | ui.join | Join | Csatlakozás |
@@ -134,6 +137,9 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | ui.noHands | no hands | nincs kéz |
 | ui.noMessages | No messages yet. | Még nincs üzenet. |
 | ui.noPlayersYet | Nobody has joined yet. | Még senki sem csatlakozott. |
+| ui.demonChoseTonight | The Demon chose {name} tonight. | A Démon ma éjjel {name} játékost választotta. |
+| ui.notVotedYet | Not answered yet: {names} | Még nem válaszolt: {names} |
+| ui.allVoted | Everyone has answered. | Mindenki válaszolt. |
 | ui.noVote | no vote | nincs szavazat |
 | ui.noWinner | No winner | Nincs győztes |
 | ui.nobodyOnBlock | Nobody is on the block: nobody is executed. | Senki sincs a vérpadon: senkit sem végeznek ki. |
@@ -167,6 +173,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | ui.pause | Pause | Szünet |
 | ui.phase | Phase | Szakasz |
 | ui.picks | Picks | Választások |
+| ui.picksChanged | Changed from the usual {n}: the player will be asked for this many. | Eltér a szokásos {n} választástól: a játékos ennyit kap. |
 | ui.play | Play | Lejátszás |
 | ui.player | Player | Játékos |
 | ui.players | Players | Játékosok |
@@ -317,6 +324,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | m.dayNoDeath | Day {n}. Nobody died in the night. | {n}. nap. Az éjjel senki sem halt meg. |
 | m.unknownPlayer | Unknown player. | Ismeretlen játékos. |
 | m.deadCannotNominate | {name} is dead and cannot nominate. | {name} halott, nem nominálhat. |
+| m.deadCannotBeNominated | {name} is dead and cannot be nominated. | {name} halott, nem lehet nominálni. |
 | m.alreadyNominated | {name} already nominated today. | {name} ma már nominált. |
 | m.wasNominated | {name} was already nominated today. | {name} ma már nominálva volt. |
 | m.voteInProgress | A vote is already in progress. | Már folyik egy szavazás. |
@@ -331,8 +339,8 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | m.exileFailed | Not enough support to exile {name} ({n} of {need}). | Nincs elég támogatás {name} száműzéséhez ({n}/{need}). |
 | m.onBlock | {name} is on the block with {n}. | {name} a vérpadon, {n} szavazattal. |
 | m.tie | Tie at {n}: nobody is on the block. | Döntetlen {n} szavazattal: senki sincs a vérpadon. |
-| m.notEnough | {n} votes: not enough ({need} needed). | {n} szavazat: nem elég ({need} kell). |
-| m.notEnoughBeat | {n} votes: not enough (needs more than {best}). | {n} szavazat: nem elég ({best}-nál/nél több kell). |
+| m.notEnough | Votes: {n}. Not enough ({need} needed). | {n} szavazat: nem elég ({need} kell). |
+| m.notEnoughBeat | Votes: {n}. Not enough (needs more than {best}). | {n} szavazat: nem elég ({best}-nál/nél több kell). |
 | m.voteLog | Vote on {name}: {n} ({voters}).  | Szavazás róla: {name}: {n} ({voters}).  |
 | m.voteMsg | Vote on {name}: {n}.  | Szavazás róla: {name}: {n}.  |
 | m.executedSurvives | {name} is executed… but does not die. | {name} kivégzése megtörtént… de nem hal meg. |
@@ -349,6 +357,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | m.nomRefused | Nomination refused:  | A nominálás elutasítva:  |
 | m.exileRefused | Exile refused:  | A száműzés elutasítva:  |
 | m.requestDeclined | Your request was declined by the Storyteller. | A mesélő elutasította a kérésedet. |
+| m.requestSuperseded | {name} is already being voted on, so your nomination request was dropped. You can still nominate someone else today. | {name} már szavazáson van, ezért a nominálási kérésedet töröltük. Ma még mást nominálhatsz. |
 | m.voteCancelled | Vote cancelled. | A szavazás megszakítva. |
 | m.nomsOpen | Nominations are open. | A nominálás megnyílt. |
 | m.nomsClosed | Nominations are closed. | A nominálás lezárult. |
@@ -358,6 +367,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | m.charNowLog | {name} is now {role}. | {name} mostantól: {role}. |
 | m.alignNowLog | {name} is now {align}. | {name} mostantól {align}. |
 | m.revived | {name} revived. | {name} feltámadt. |
+| m.choiceLog | {name} ({role}) chose {names} | {name} ({role}) választása: {names} |
 | m.infoLog | Info to {name} ({role}): {text} | Információ neki: {name} ({role}): {text} |
 | m.ghostOn | Ghost votes on. | Szellemszavazat bekapcsolva. |
 | m.ghostOff | Ghost votes off. | Szellemszavazat kikapcsolva. |
@@ -431,7 +441,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | errors.not_started | The game has not started yet. Wait for the Storyteller. | A játék még nem kezdődött el. Várj a mesélőre. |
 | errors.game_over | The game is over. The Storyteller can start a new game. | A játék véget ért. A mesélő új játékot indíthat. |
 | errors.room_full | The room is full. Join as a spectator instead. | A szoba megtelt. Csatlakozz nézőként. |
-| errors.agents_disabled | The Storyteller has turned agent seats off. | A mesélő kikapcsolta az ügynökhelyeket. |
+| errors.agents_disabled | Agent seats are off in this room. The Storyteller can turn on "Allow AI agent players" on the Players or More tab. | Ebben a szobában az ügynökhelyek ki vannak kapcsolva. A mesélő a Játékosok vagy a Több fülön kapcsolhatja be az "MI-ügynök játékosok engedélyezése" lehetőséget. |
 | errors.unknown_player | That player is not in this room. Read the view again and use a current player id. | Ez a játékos nincs ebben a szobában. Olvasd be újra a nézetet, és egy aktuális játékosazonosítót használj. |
 | errors.bad_role | That character is not on this script. Pick one from the script. | Ez a szereplő nincs a szkriptben. Válassz a szkriptből. |
 | errors.bad_selection | Choose exactly one character per non-Traveller player, each once, from this script. | Minden nem utazó játékosra pontosan egy szereplőt válassz ebből a szkriptből, mindegyiket egyszer. |

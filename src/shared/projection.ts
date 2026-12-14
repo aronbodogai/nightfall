@@ -22,6 +22,18 @@ export function versionOf(value: unknown) {
   return `${text.length.toString(36)}-${(hash >>> 0).toString(36)}`;
 }
 
+// The same stamp without who is online: polling agents wake only when the game itself changes.
+export function quietVersion(view: HostView | PlayerView | AudienceView) {
+  const { version: _version, ...rest } = view;
+  if (rest.kind === 'host') return versionOf({ ...rest, online: [] });
+  return versionOf({
+    ...rest,
+    storytellerOnline: false,
+    seats: rest.seats.map((seat) => ({ ...seat, online: false })),
+    waiting: rest.waiting.map((entry) => ({ ...entry, online: false })),
+  });
+}
+
 function publicTable(game: Game, online: ReadonlySet<string>, storytellerOnline: boolean): Omit<PublicView, 'version'> {
   const seats = seatList(game);
   const vote = game.vote;
@@ -99,12 +111,15 @@ function hostProjection(game: Game, online: ReadonlySet<string>): Omit<HostView,
       bagPlayers: bagPlayers(game).length,
       voteYes: game.vote ? tallyYes(game, game.vote) : 0,
       voteNeed: voteNeed(game, game.vote),
+      // Players who may still vote on the open vote and have not answered yet.
+      voteWaiting: game.vote ? seatList(game).filter((player) => game.vote!.votes[player.pid] === undefined && canVoteOn(game, player, game.vote!)).map((player) => player.pid) : [],
       steps: game.steps.map((step) => {
         const definition = step.kind === 'role' ? stepDef(game, step) : null;
         return {
           key: step.key,
           choose: definition?.choose ?? 0,
           max: definition?.max ?? 0,
+          usual: step.kind === 'role' ? stepDef(game, { ...step, chooseN: null }).max : 0,
           notes: step === current && step.kind === 'role' ? suggestionNotes(game, step) : [],
         };
       }),
@@ -119,6 +134,7 @@ function playerProjection(game: Game, player: PlayerState, table: Omit<PublicVie
   const shown = seated && game.locked ? shownRole(player) : null;
   const request = game.requests.find((entry) => entry.pid === id);
   const day = game.phase === 'day';
+  const canNominate = seated && day && game.nomsOpen && player.alive && !player.nominated && !game.vote;
   return {
     ...table,
     kind: 'player',
@@ -135,9 +151,10 @@ function playerProjection(game: Game, player: PlayerState, table: Omit<PublicVie
       role: shown ? roleOf(game, shown) : null,
       evil: shown ? isEvil(game, player) : null,
       evilInfo: player.evilInfo,
-      canNominate: seated && day && game.nomsOpen && player.alive && !player.nominated && !game.vote,
+      canNominate,
       canDuel: seated && day && player.alive && shown === 'duelist' && !player.duelUsed,
-      nominatable: day ? seatList(game).filter((target) => !target.wasNominated).map((target) => target.pid) : [],
+      // Only the players this seat could nominate right now; empty while it cannot nominate.
+      nominatable: canNominate ? seatList(game).filter((target) => target.alive && !target.wasNominated).map((target) => target.pid) : [],
       exilable: day ? seatList(game).filter((target) => !exileProblem(game, target.pid)).map((target) => target.pid) : [],
       request: request ? { kind: request.kind, target: request.target } : null,
       prompt: player.prompt,

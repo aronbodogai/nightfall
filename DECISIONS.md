@@ -2,6 +2,13 @@
 
 Choices made where `GAME_RULES.md` was silent, ambiguous or could not be followed as written, and every owner's call. Newest first. One line per decision; say who decided ("owner's call") when it was not derived from the rules.
 
+## Live agent playtests (2026-12-14)
+
+- **Lean agent polling (agent interpretation, from playtests):** `wait_for_change` answers `{ unchanged: true, version }` when nothing changed and otherwise omits the script; agents' versions leave out who is online. `read_view` is unchanged.
+- **Nomination requests:** when a vote opens on a player, other requests to nominate that player are declined automatically (each player may be nominated once per day, GAME_RULES.md Day).
+- **`nominatable`:** lists targets only while the seat can nominate; empty otherwise.
+- **Host night screen:** a warning when Picks differs from the character's usual count; "Ask again" after the first ask; "Sent" until the text changes; a note while true information is waiting unsent. Nothing is blocked: the Storyteller may still do all of it (NFR-GAME-1).
+
 ## Game-specific (2026-12-12)
 
 - **Test tables (agent interpretation, confirm with owner):** trim Townsfolk first from the five-player row for three/four bag seats, preserving one Minion and one Demon. Three seats total minimum; no more than five Traveller slots.
@@ -53,3 +60,7 @@ Platform defaults carried over from Mystery Stock Market and Time Budget. They h
 - **Deploy:** Cloudflare Workers Builds deploys `main`; GitHub Actions runs the `quality` check required to merge.
 - **UI:** dark and light themes from `prefers-color-scheme` with a saved override; up/down and state always carry an arrow or text, never colour alone.
 - **How to Play (owner's call, 2026-12-03):** new games default to an animated, captioned walkthrough and generated English narration, following the scene-based approach in Mystery Stock Market and Time Budget.
+- **Host How to play (Claude, 2026-12-14):** the Storyteller sees the rules pop-up once per device, not once per room; players still see it once per room.
+- **Demon bluffs (Claude, 2026-12-14):** bluffs are stored as role references so each phone shows them in its own language; the old message form failed the state schema.
+- **Duel requests (Claude, 2026-12-14):** only a player shown the Duelist may send a duel request; anyone else is refused, matching the button that only the Duelist sees.
+- **Nominations (owner, 2026-12-14):** a player may nominate themselves; a dead player cannot be nominated. This replaces the rules' earlier "dead players can be nominated"; GAME_RULES.md updated at the owner's word.

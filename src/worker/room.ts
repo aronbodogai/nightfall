@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import type { z } from 'zod';
 import { applyAction, createGame, GAME_LIMIT, LOBBY_LIMIT, type Action, type Result } from '../shared/game';
 import { isHostIntent, type Intent } from '../shared/intents';
-import { project, type Viewer } from '../shared/projection';
+import { project, quietVersion, type Viewer } from '../shared/projection';
 import { clientMessage, MAX_MESSAGE, type createInput, type ErrorCode, type joinInput, type ServerMessage } from '../shared/protocol';
 import type { Game } from '../shared/state';
 import type { RoomView } from '../shared/views';
@@ -18,6 +18,10 @@ const MAX_TV = 4;
 const MAX_SPECTATORS = 8;
 
 type Role = 'host' | 'player' | 'spectator' | 'tv';
+/** How long wait_for_change holds a request open; well under the edge's 100-second idle limit. */
+export const WAIT_MS = 50_000;
+export type AgentSnapshot = { view: RoomView; serverNow: number; lastSeq: number; previous?: RoomView };
+
 interface Credential {
   id: string; // 'host', a player id (p1…), 'spectator1…' or 'tv1…'
   role: Role;
@@ -53,6 +57,9 @@ const viewerOf = (credential: Credential): Viewer =>
 export class Room extends DurableObject<Env> {
   private sql = this.ctx.storage.sql;
   private changes = new Set<() => void>();
+  // The last view each agent seat was sent, so a wait can answer with only what changed. Lost on eviction,
+  // which only means the next wait sends the whole view again.
+  private agentSent = new Map<string, RoomView>();
   private agentSeen = new Map<string, number>();
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -354,16 +361,27 @@ export class Room extends DurableObject<Env> {
     return this.applyIntent(record, actor, intent, Date.now());
   }
 
-  async agentView(secret: string, principal: string, after?: string): Promise<Reply<{ view: RoomView; serverNow: number; lastSeq: number }>> {
+  async agentView(secret: string, principal: string, after?: string): Promise<Reply<AgentSnapshot>> {
     const hash = await fingerprint(secret);
     const record = this.load();
     const actor = this.agent(record, hash, principal);
     if (!record || !actor) return reject(record ? 'forbidden' : 'not_found');
-    const snapshot = (current: RoomRecord, credential: Credential) => ({ view: this.view(current, credential), serverNow: Date.now(), lastSeq: credential.lastSeq });
+    // Agents poll; who is online flickers as they come and go, so their version leaves presence out and a
+    // wait only wakes for a change in the game itself.
+    const snapshot = (current: RoomRecord, credential: Credential) => {
+      const view = this.view(current, credential);
+      return { view: { ...view, version: quietVersion(view) } as RoomView, serverNow: Date.now(), lastSeq: credential.lastSeq };
+    };
+    // Attach the view this seat saw last when it is the one the agent is waiting from, then remember this one.
+    const deliver = (data: AgentSnapshot): Reply<AgentSnapshot> => {
+      const previous = this.agentSent.get(actor.id);
+      this.agentSent.set(actor.id, data.view);
+      return { ok: true, data: previous && after !== undefined && previous.version === after ? { ...data, previous } : data };
+    };
     const current = snapshot(record, actor);
-    if (current.view.version !== after) return { ok: true, data: current };
+    if (current.view.version !== after) return deliver(current);
     return new Promise((resolve) => {
-      const finish = (response: Reply<typeof current>) => {
+      const finish = (response: Reply<AgentSnapshot>) => {
         clearTimeout(timeout);
         this.changes.delete(notify);
         resolve(response);
@@ -376,12 +394,12 @@ export class Room extends DurableObject<Env> {
       const notify = () => {
         const data = latest();
         if (!data) finish(reject('not_found'));
-        else if (data.view.version !== after) finish({ ok: true, data });
+        else if (data.view.version !== after) finish(deliver(data));
       };
       const timeout = setTimeout(() => {
         const data = latest();
-        finish(data ? { ok: true, data } : reject('not_found'));
-      }, 25_000);
+        finish(data ? deliver(data) : reject('not_found'));
+      }, WAIT_MS);
       this.changes.add(notify);
     });
   }
