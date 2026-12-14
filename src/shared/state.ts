@@ -1,7 +1,7 @@
 // Game state shapes, as zod schemas so the Storyteller's view (which is the whole state) can be
 // validated on the way out of /mcp (NFR-MCP-5). The engine uses the inferred types.
 import { z } from 'zod';
-import { msg, role, roleId, script } from './schema';
+import { msg, role, roleId, roleRef, script } from './schema';
 
 export const pid = z.string().regex(/^p[0-9]{1,3}$/);
 export const alignment = z.enum(['good', 'evil']);
@@ -22,7 +22,8 @@ const timed = z.strictObject({ text: msg, ts: z.number() });
 export const evilInfo = z.strictObject({
   demon: z.array(z.string()).optional(),
   minions: z.array(z.string()).optional(),
-  bluffs: z.array(msg).optional(),
+  // Role references, shown in the reader's language.
+  bluffs: z.array(roleRef).optional(),
 });
 
 export const playerState = z.strictObject({

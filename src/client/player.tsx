@@ -127,7 +127,7 @@ function Me({ view, send }: { view: PlayerView; send: (input: Input) => boolean 
       <h3>{t.t('evilTeam')}</h3>
       {me.evilInfo.demon && <p>{t.t('demonIs', { names: me.evilInfo.demon.join(', ') || '—' })}</p>}
       {me.evilInfo.minions && <p>{t.t('minionsAre', { names: me.evilInfo.minions.join(', ') || '—' })}</p>}
-      {me.evilInfo.bluffs && <p>{t.t('bluffs')}: {me.evilInfo.bluffs.map((bluff, index) => <span key={index}><MsgText msg={bluff} />{index < (me.evilInfo?.bluffs?.length ?? 0) - 1 ? ', ' : ''}</span>)}</p>}
+      {me.evilInfo.bluffs && <p>{t.t('bluffs')}: {me.evilInfo.bluffs.map((bluff, index) => <span key={index}>{t.roleName(bluff.role, bluff.n, bluff.i)}{index < (me.evilInfo?.bluffs?.length ?? 0) - 1 ? ', ' : ''}</span>)}</p>}
     </div>}
     {role && <RoleButton role={role} jinxes={view.script.jinxes} />}
     <div className="card small">

@@ -172,6 +172,8 @@ describe('a full game', () => {
     expect(attempt(game, as(minion.pid, { type: 'answer', promptId: prompt.id, targets: ['p1', 'p2'] }))).toBe('bad_targets');
     const oracle = byRole(game, 'oracle');
     game = run(game, as(minion.pid, { type: 'answer', promptId: prompt.id, targets: [oracle.pid] }));
+    // The Storyteller's log keeps the choice.
+    expect(game.log.at(-1)?.text).toMatchObject({ k: 'choiceLog' });
     expect(game.players[oracle.pid]!.cursed).toBe(true);
     expect(game.players[minion.pid]!.prompt).toBeNull();
     // Information steps get a suggested true answer; the Storyteller sends text.
@@ -208,7 +210,9 @@ describe('a full game', () => {
     expect(game.requests.some((entry) => entry.target === demon.pid)).toBe(false);
     expect(game.players[other.pid]!.msgs.at(-1)?.text).toMatchObject({ k: 'requestDeclined' });
     expect(attempt(game, host({ type: 'end_day', mode: 'kill' }))).toBe('vote_open');
+    expect(hostView.parse(project(game, { role: 'host' })).derived.voteWaiting).toHaveLength(seatList(game).length);
     for (const player of seatList(game)) game = run(game, as(player.pid, { type: 'vote', yes: player.pid !== demon.pid }));
+    expect(hostView.parse(project(game, { role: 'host' })).derived.voteWaiting).toEqual([]);
     game = run(game, host({ type: 'close_vote' }));
     expect(game.block).toEqual({ pid: demon.pid, votes: 6 });
     game = run(game, host({ type: 'end_day', mode: 'kill' }));

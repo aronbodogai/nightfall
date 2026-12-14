@@ -110,6 +110,7 @@ export const hostView = z.strictObject({
     bagPlayers: count,
     voteYes: count,
     voteNeed: count,
+    voteWaiting: z.array(pid),
     // usual: how many players the character normally picks, before any Storyteller override.
     steps: z.array(z.strictObject({ key: z.string(), choose: count, max: count, usual: count, notes: z.array(msg) })),
     canStart: z.boolean(),

@@ -137,6 +137,8 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | ui.noHands | no hands | nincs kéz |
 | ui.noMessages | No messages yet. | Még nincs üzenet. |
 | ui.noPlayersYet | Nobody has joined yet. | Még senki sem csatlakozott. |
+| ui.demonChoseTonight | The Demon chose {name} tonight. | A Démon ma éjjel {name} játékost választotta. |
+| ui.notVotedYet | Not answered yet: {names} | Még nem válaszolt: {names} |
 | ui.noVote | no vote | nincs szavazat |
 | ui.noWinner | No winner | Nincs győztes |
 | ui.nobodyOnBlock | Nobody is on the block: nobody is executed. | Senki sincs a vérpadon: senkit sem végeznek ki. |
@@ -362,6 +364,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | m.charNowLog | {name} is now {role}. | {name} mostantól: {role}. |
 | m.alignNowLog | {name} is now {align}. | {name} mostantól {align}. |
 | m.revived | {name} revived. | {name} feltámadt. |
+| m.choiceLog | {name} ({role}) chose {names} | {name} ({role}) választása: {names} |
 | m.infoLog | Info to {name} ({role}): {text} | Információ neki: {name} ({role}): {text} |
 | m.ghostOn | Ghost votes on. | Szellemszavazat bekapcsolva. |
 | m.ghostOff | Ghost votes off. | Szellemszavazat kikapcsolva. |

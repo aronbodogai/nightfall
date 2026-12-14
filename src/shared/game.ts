@@ -3,7 +3,7 @@
 // exactly (NFR-REL-1). The Storyteller decides every ruling (GAME_RULES §4.2); the engine applies them.
 import type { HostCommand, PlayerCommand } from './intents';
 import { BASE_ROLES, BASE_TRAVELLERS, isEvilTeam, setupFor } from './roles';
-import type { Msg, MsgNode, Param, Role, SetupCounts } from './schema';
+import type { Msg, MsgNode, Param, Role, RoleRef, SetupCounts } from './schema';
 import type { Dawn, Game, PlayerState, Step, Vote } from './state';
 import type { MsgKey } from './i18n';
 
@@ -349,9 +349,9 @@ function sendMinionInfo(g: Game, at: number) {
 }
 function sendDemonInfo(g: Game, at: number) {
   const { demon, minions } = minionInfo(g);
-  const bluffs = g.bluffs.map((id) => roleRef(roleOf(g, id)));
+  const bluffs = g.bluffs.map((id) => roleRef(roleOf(g, id)) as RoleRef);
   for (const d of demon) {
-    d.evilInfo = { minions: minions.map((x) => x.name), bluffs: bluffs as Msg[] };
+    d.evilInfo = { minions: minions.map((x) => x.name), bluffs };
     msg(g, d.pid, L('demonInfo', { minions: minions.length ? minions.map((x) => x.name) : L('none'), bluffs }), at);
   }
 }
@@ -851,7 +851,11 @@ function player(g: Game, id: string, a: PlayerCommand & { at: number }): GameErr
       if (targets.length !== a.targets.length || targets.length < p.prompt.min || targets.length > p.prompt.max) return 'bad_targets';
       if (p.prompt.notSelf && targets.includes(id)) return 'bad_targets';
       const st = stepByKey(g, p.prompt.step);
-      if (st) { st.choice = targets; st.status = 'answered'; applyImmediateEffects(g, st); refreshSuggestion(g, st); }
+      if (st) {
+        st.choice = targets; st.status = 'answered'; applyImmediateEffects(g, st); refreshSuggestion(g, st);
+        // The Storyteller's log keeps every night choice, so a night can be reconstructed afterwards.
+        log(g, L('choiceLog', { name: p.name, role: roleRef(roleOf(g, st.roleId)), names: targets.map((x) => pname(g, x)).join(', ') }), at);
+      }
       p.prompt = null;
       return undefined;
     }

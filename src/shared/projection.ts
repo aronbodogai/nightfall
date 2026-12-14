@@ -111,6 +111,8 @@ function hostProjection(game: Game, online: ReadonlySet<string>): Omit<HostView,
       bagPlayers: bagPlayers(game).length,
       voteYes: game.vote ? tallyYes(game, game.vote) : 0,
       voteNeed: voteNeed(game, game.vote),
+      // Players who may still vote on the open vote and have not answered yet.
+      voteWaiting: game.vote ? seatList(game).filter((player) => game.vote!.votes[player.pid] === undefined && canVoteOn(game, player, game.vote!)).map((player) => player.pid) : [],
       steps: game.steps.map((step) => {
         const definition = step.kind === 'role' ? stepDef(game, step) : null;
         return {
