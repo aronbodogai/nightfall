@@ -2,6 +2,13 @@
 
 Choices made where `GAME_RULES.md` was silent, ambiguous or could not be followed as written, and every owner's call. Newest first. One line per decision; say who decided ("owner's call") when it was not derived from the rules.
 
+## Live agent playtests (2026-12-14)
+
+- **Lean agent polling (agent interpretation, from playtests):** `wait_for_change` answers `{ unchanged: true, version }` when nothing changed and otherwise omits the script; agents' versions leave out who is online. `read_view` is unchanged.
+- **Nomination requests:** when a vote opens on a player, other requests to nominate that player are declined automatically (each player may be nominated once per day, GAME_RULES.md Day).
+- **`nominatable`:** lists targets only while the seat can nominate; empty otherwise.
+- **Host night screen:** a warning when Picks differs from the character's usual count; "Ask again" after the first ask; "Sent" until the text changes; a note while true information is waiting unsent. Nothing is blocked: the Storyteller may still do all of it (NFR-GAME-1).
+
 ## Game-specific (2026-12-12)
 
 - **Test tables (agent interpretation, confirm with owner):** trim Townsfolk first from the five-player row for three/four bag seats, preserving one Minion and one Demon. Three seats total minimum; no more than five Traveller slots.

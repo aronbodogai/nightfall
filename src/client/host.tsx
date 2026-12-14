@@ -250,6 +250,10 @@ function Night({ context }: { context: Context }) {
   const t = useT();
   const { view, send, name, role, seats } = context;
   const game = view.game;
+  // Bring the step being run into view: Next sits at the bottom, the new step's controls at the top.
+  useEffect(() => {
+    document.querySelector('.steps .step.current')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [game.night, game.stepIdx]);
   if (game.phase !== 'night') return <p className="muted">{t.t('notNight')}</p>;
   const current = game.steps[game.stepIdx];
   return <section className="stack">
@@ -262,7 +266,7 @@ function Night({ context }: { context: Context }) {
         <button type="button" className="ghost block left" aria-current={index === game.stepIdx ? 'step' : undefined} onClick={() => send({ type: 'goto_step', index })}>
           {label}{step.status === 'answered' ? ' ✓' : step.status === 'prompted' ? ' ⏳' : ''}{step.sent ? ' ✉' : ''}
         </button>
-        {index === game.stepIdx && current && <CurrentStep context={context} index={index} notes={info?.notes ?? []} max={info?.max ?? 0} choose={info?.choose ?? 0} />}
+        {index === game.stepIdx && current && <CurrentStep context={context} index={index} notes={info?.notes ?? []} max={info?.max ?? 0} choose={info?.choose ?? 0} usual={info?.usual ?? 0} />}
       </li>;
     })}</ol>
     <div className="grid2">
@@ -276,7 +280,7 @@ function Night({ context }: { context: Context }) {
   </section>;
 }
 
-function CurrentStep({ context, index, notes, max, choose }: { context: Context; index: number; notes: HostView['derived']['steps'][number]['notes']; max: number; choose: number }) {
+function CurrentStep({ context, index, notes, max, choose, usual }: { context: Context; index: number; notes: HostView['derived']['steps'][number]['notes']; max: number; choose: number; usual: number }) {
   const t = useT();
   const { view, send, name, role, seats } = context;
   const game = view.game;
@@ -308,12 +312,15 @@ function CurrentStep({ context, index, notes, max, choose }: { context: Context;
     {notes.map((note, position) => <p key={position} className="small warn"><MsgText msg={note} /></p>)}
     {max > 0 && <>
       <div className="row">
-        <button type="button" className="primary" onClick={() => send({ type: 'prompt', key: step.key })}>📱 {t.t('askPlayer')}</button>
+        {/* Asking again replaces the player's prompt, so once they were asked it is a quieter button. */}
+        <button type="button" className={step.status === 'pending' ? 'primary' : ''} onClick={() => send({ type: 'prompt', key: step.key })}>
+          📱 {step.status === 'pending' ? t.t('askPlayer') : t.t('askAgain')}</button>
         <label className="field inline">{t.t('picks')}
           <select value={step.chooseN ?? choose} onChange={(event) => send({ type: 'set_choose', key: step.key, n: Number(event.currentTarget.value) })}>
             {[0, 1, 2, 3].map((value) => <option key={value} value={value}>{value}</option>)}
           </select></label>
       </div>
+      {max !== usual &&<p className="small warn">{t.t('picksChanged', { n: usual })}</p>}
       <p className="small muted">{t.t('orChooseFor', { name: player?.name ?? '?' })} {step.choice.length ? `· ${t.t('chose', { names: step.choice.map(name).join(', ') })}` : ''}</p>
       <TownCircle seats={seats.map((seat) => ({ pid: seat.pid, name: seat.name, alive: seat.alive }))} selected={step.choice} onPick={(pid) => send({ type: 'host_choose', key: step.key, pid })} />
     </>}
@@ -321,7 +328,11 @@ function CurrentStep({ context, index, notes, max, choose }: { context: Context;
     {suggestion && <p className="small">{t.t('trueAnswer', { text: suggestion })}</p>}
     <label className="field">{t.t('infoToSend')}
       <textarea value={text} maxLength={2000} onChange={(event) => setText(event.currentTarget.value)} placeholder={t.t('infoFor', { name: player?.name ?? '?' })} /></label>
-    <button type="button" className="block" disabled={!text.trim()} onClick={() => send({ type: 'send_info', key: step.key, text: text.trim() })}>✉ {t.t('sendInfo')}</button>
+    {/* Sent text stays in the box; the button only wakes again once the text is changed. */}
+    {step.sent && text.trim() === step.sent
+      ? <button type="button" className="block" disabled>✓ {t.t('infoSent')}</button>
+      : <button type="button" className="block" disabled={!text.trim()} onClick={() => send({ type: 'send_info', key: step.key, text: text.trim() })}>✉ {t.t('sendInfo')}</button>}
+    {suggestion && !step.sent && <p className="small warn">{t.t('infoNotSent')}</p>}
   </div>;
 }
 

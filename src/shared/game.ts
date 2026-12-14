@@ -463,6 +463,9 @@ function openVote(g: Game, nominator: string, nominee: string, at: number): Game
   const a = g.players[nominator] as PlayerState; const b = g.players[nominee] as PlayerState;
   a.nominated = true; b.wasNominated = true;
   g.requests = g.requests.filter((r) => !(r.kind === 'nominate' && r.pid === nominator));
+  // Other requests to nominate the same player can no longer be accepted: drop them and tell the asker.
+  for (const r of g.requests.filter((x) => x.kind === 'nominate' && x.target === nominee)) msg(g, r.pid, L('requestDeclined'), at);
+  g.requests = g.requests.filter((r) => !(r.kind === 'nominate' && r.target === nominee));
   log(g, L('nominates', { a: a.name, b: b.name }), at);
   if (a.role === 'hothead' && !a.cursed && !isEvil(g, b)) killPlayer(g, a.pid, 'Hothead', at);
   if (g.winner) return undefined;

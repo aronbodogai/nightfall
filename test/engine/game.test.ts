@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { applyAction, createGame, isEvil, replay, roleOf, seatList, type Action } from '../../src/shared/game';
 import type { HostCommand, PlayerCommand } from '../../src/shared/intents';
-import { project } from '../../src/shared/projection';
+import { project, quietVersion } from '../../src/shared/projection';
 import { BASE_ROLES } from '../../src/shared/roles';
 import { parse } from '../../src/shared/script';
 import type { Game } from '../../src/shared/state';
@@ -199,9 +199,14 @@ describe('a full game', () => {
     expect(game.players[a!.pid]!.msgs.at(-1)?.text).toMatchObject({ k: 'nomsNotOpen' });
     game = run(game, host({ type: 'toggle_noms' }));
     game = run(game, as(a!.pid, { type: 'nominate', target: demon.pid }));
+    const other = seatList(game).find((player) => player.pid !== a!.pid && player.pid !== demon.pid)!;
+    game = run(game, as(other.pid, { type: 'nominate', target: demon.pid }));
     const request = game.requests[0]!;
     game = run(game, host({ type: 'accept_request', id: request.id }));
     expect(game.vote?.nominee).toBe(demon.pid);
+    // A second request to nominate the same player can no longer be accepted: it goes, and its asker hears.
+    expect(game.requests.some((entry) => entry.target === demon.pid)).toBe(false);
+    expect(game.players[other.pid]!.msgs.at(-1)?.text).toMatchObject({ k: 'requestDeclined' });
     expect(attempt(game, host({ type: 'end_day', mode: 'kill' }))).toBe('vote_open');
     for (const player of seatList(game)) game = run(game, as(player.pid, { type: 'vote', yes: player.pid !== demon.pid }));
     game = run(game, host({ type: 'close_vote' }));
@@ -550,6 +555,12 @@ describe('projection', () => {
     expect(audience.seats.filter((seat) => seat.travellerRole).length).toBe(1);
     expect(audience.waiting.map((entry) => entry.name)).toEqual(['Watcher']);
     expect(audience.reveal).toBeNull();
+    // The agents' version ignores who is online, but not the game.
+    for (const viewer of [{ role: 'host' }, { role: 'tv' }, { role: 'player', pid: 'p1' }] as const) {
+      expect(quietVersion(project(game, viewer, online))).toBe(quietVersion(project(game, viewer, new Set())));
+      expect(project(game, viewer, online).version).not.toBe(project(game, viewer, new Set()).version);
+    }
+    expect(quietVersion(project(game, { role: 'tv' }))).not.toBe(quietVersion(project(run(game, host({ type: 'set_alive', pid: 'p2', alive: false })), { role: 'tv' })));
     const text = JSON.stringify(audience);
     for (const hidden of ['secret-for-p1', 'evilInfo', 'fakeRole', 'bluffs', 'selection', 'reminders', '"msgs"', 'prompt']) expect(text).not.toContain(hidden);
     for (const player of seatList(game)) {

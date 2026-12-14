@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import type { z } from 'zod';
 import { applyAction, createGame, GAME_LIMIT, LOBBY_LIMIT, type Action, type Result } from '../shared/game';
 import { isHostIntent, type Intent } from '../shared/intents';
-import { project, type Viewer } from '../shared/projection';
+import { project, quietVersion, type Viewer } from '../shared/projection';
 import { clientMessage, MAX_MESSAGE, type createInput, type ErrorCode, type joinInput, type ServerMessage } from '../shared/protocol';
 import type { Game } from '../shared/state';
 import type { RoomView } from '../shared/views';
@@ -359,7 +359,12 @@ export class Room extends DurableObject<Env> {
     const record = this.load();
     const actor = this.agent(record, hash, principal);
     if (!record || !actor) return reject(record ? 'forbidden' : 'not_found');
-    const snapshot = (current: RoomRecord, credential: Credential) => ({ view: this.view(current, credential), serverNow: Date.now(), lastSeq: credential.lastSeq });
+    // Agents poll; who is online flickers as they come and go, so their version leaves presence out and a
+    // wait only wakes for a change in the game itself.
+    const snapshot = (current: RoomRecord, credential: Credential) => {
+      const view = this.view(current, credential);
+      return { view: { ...view, version: quietVersion(view) } as RoomView, serverNow: Date.now(), lastSeq: credential.lastSeq };
+    };
     const current = snapshot(record, actor);
     if (current.view.version !== after) return { ok: true, data: current };
     return new Promise((resolve) => {

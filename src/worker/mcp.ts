@@ -42,7 +42,7 @@ const descriptions: Record<ToolName, string> = {
   create_room: 'Create a room. You become its Storyteller (not a player). Returns the Storyteller credential.',
   join_room: 'Join a room as a labelled agent player, or as a spectator or TV (TV needs the pairing code). Returns your credential.',
   read_view: 'Read the room as your seat sees it, with messages rendered as text in `rendered`.',
-  wait_for_change: 'Wait until your view version differs from `after`, or 25 seconds, then return the view. The version is a fingerprint of everything your seat sees, not a counter: compare it for equality only.',
+  wait_for_change: 'Wait until your view version differs from `after`, or 25 seconds. If nothing changed you get only `{ unchanged: true, version }`; otherwise the view, without the script (read_view has it). The version is a fingerprint of the game as your seat sees it (who is online is left out), not a counter: compare it for equality only.',
   set_agents: 'Storyteller: allow or refuse agent players.',
   pair_tv: 'Storyteller: get a 6-digit TV pairing code, valid 10 minutes.',
   kick: 'Storyteller: remove a player before the game, or a player waiting to be seated during it.',
@@ -88,7 +88,7 @@ const descriptions: Record<ToolName, string> = {
   declare_winner: 'Storyteller: end the game with a winner (good, evil or none).',
   new_game: 'Storyteller (after a game): start a new game with the same players.',
   answer: 'Player (night): answer your prompt with the chosen player ids.',
-  nominate: 'Player (day, nominations open): ask the Storyteller to nominate a player.',
+  nominate: 'Player (day, nominations open): ask the Storyteller to nominate a player. It is a request: `me.request` shows it until the Storyteller opens the vote or declines it.',
   vote: 'Player: raise (yes) or lower your hand in the open vote.',
   exile: 'Player (day): call for the exile of a Traveller.',
   duel: 'Player (day): claim to be the Duelist and challenge a player.',
@@ -115,7 +115,10 @@ const outputs: Record<ToolName, z.ZodType> = {
   create_room: sessionSchema,
   join_room: sessionSchema,
   read_view: agentView,
-  wait_for_change: agentView,
+  wait_for_change: z.union([
+    z.strictObject({ unchanged: z.literal(true), version: z.string(), serverNow: z.number(), lastSeq: z.number().int().nonnegative() }),
+    agentView.extend({ view: z.record(z.string(), z.unknown()) }),
+  ]),
 };
 const failure = z.strictObject({ ok: z.literal(false), code: errors, message: z.string() });
 const outputSchema = (name: ToolName) => z.union([
@@ -176,6 +179,16 @@ function render(view: RoomView, lang: Language) {
   };
 }
 
+// read_view sends the whole view. A long poll repeats itself, so wait_for_change sends only the version when
+// nothing changed, and otherwise leaves out the script, which only changes in the lobby and is in read_view.
+export function viewReply(data: { view: RoomView; serverNow: number; lastSeq: number }, after: string | undefined, lang: Language) {
+  const { view, serverNow, lastSeq } = data;
+  if (after === undefined) return { ...data, rendered: render(view, lang) };
+  if (view.version === after) return { unchanged: true as const, version: view.version, serverNow, lastSeq };
+  const { script: _script, ...lean } = view as RoomView & { script?: unknown };
+  return { view: lean, serverNow, lastSeq, rendered: render(view, lang) };
+}
+
 type Reply = { ok: true; data: unknown } | { ok: false; code: ErrorCode };
 async function call(env: Env, principal: string, name: ToolName, args: Record<string, unknown>): Promise<Reply> {
   const lang = (args.language as Language | undefined) ?? 'en';
@@ -194,7 +207,7 @@ async function call(env: Env, principal: string, name: ToolName, args: Record<st
   if (name === 'read_view' || name === 'wait_for_change') {
     const after = name === 'wait_for_change' ? (input as { after?: string }).after : undefined;
     const reply = await room.agentView(secret, principal, after);
-    return reply.ok ? { ok: true, data: { ...reply.data, rendered: render(reply.data.view, lang) } } : reply;
+    return reply.ok ? { ok: true, data: viewReply(reply.data, after, lang) } : reply;
   }
   const action = intentTools[name].safeParse({ ...input, type: name });
   return action.success ? room.agentAction(secret, principal, action.data as Intent) : { ok: false, code: 'bad_input' };

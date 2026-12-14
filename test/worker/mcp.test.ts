@@ -3,7 +3,7 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { expect, it, vi } from 'vitest';
 import { sessionSchema } from '../../src/shared/protocol';
 import type { Env } from '../../src/worker/env';
-import { handleMcp, resourceMetadata } from '../../src/worker/mcp';
+import { handleMcp, resourceMetadata, viewReply } from '../../src/worker/mcp';
 
 type Structured = { data: unknown; code: string; message: string };
 
@@ -70,6 +70,14 @@ it('validates an Access assertion and sends only seat projections through tools'
     expect(data.view.me.role).toBeTruthy();
     expect(data.rendered.character).toBeTruthy();
     expect(data.view.seats.every((entry) => !('role' in entry))).toBe(true);
+    // A wait that ends with nothing new sends only the version; a change comes without the script.
+    const snapshot = seen.data as Parameters<typeof viewReply>[0];
+    const after = snapshot.view.version;
+    expect(viewReply(snapshot, after, 'en')).toEqual({ unchanged: true, version: after, serverNow: snapshot.serverNow, lastSeq: snapshot.lastSeq });
+    const changed = viewReply(snapshot, 'older-version', 'en') as { view: object; rendered: object };
+    expect('script' in changed.view).toBe(false);
+    expect(changed.rendered).toBeTruthy();
+    expect('script' in (viewReply(snapshot, undefined, 'en') as { view: object }).view).toBe(true);
     // Players cannot send Storyteller intents, and unknown fields are refused.
     expect(await tool('declare_winner', { code: host.code, token: ada.session.token, seq: 1, side: 'evil' }, ada.subject)).toMatchObject({ code: 'forbidden' });
     expect(await tool('nominate', { code: host.code, token: ada.session.token, seq: 2, target: 'p2', extra: 1 }, ada.subject)).toMatchObject({ code: 'bad_input' });
