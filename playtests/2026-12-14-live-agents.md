@@ -106,3 +106,28 @@ Not changed (owner's call or later):
 - No tool errors and no leaks of hidden information were reported. The full role reveal appeared only at game end.
 
 No open blocking findings.
+
+## Round 4: diff replies from wait_for_change, room JVZZ (local)
+
+The Storyteller hosted through `game-local`; four Haiku agents played (Ana = Oracle, Cy = Hollow, Ben = Heir,
+Dee = Witness). Ana nominated Cy on day 1 and good won when Cy was executed.
+
+`wait_for_change` now waits up to 50 seconds and answers with `changes`: only what changed since the seat's last
+reply. Across the four agents, 34 waits returned `changes`, none came back unchanged, and none fell back to a full
+view. A typical reply was 300–800 characters, against 4–5 KB for a full read_view. No agent lost track of state or
+needed read_view to recover. No errors, stuck moments or leaks were reported.
+
+Findings and what changed:
+1. **The host's diff resent the whole `players` map** when one player changed. Fixed: the diff now goes into
+   nested objects at any depth, so only the changed fields of the changed player are sent.
+2. **A dropped nomination request only said "declined"** when another player's nomination of the same target opened
+   the vote. Fixed: it now says that player is already being voted on and that the asker can still nominate
+   someone else.
+3. A list that shrank (for example `nominatable`) comes back whole, while a list that grew comes as `<name>Added`.
+   The tool description says so.
+4. The Oracle line "one of Cy and Ben is the Demon" was the Storyteller's own typing error (the Oracle detects
+   Minions), not a code issue.
+5. Self-nomination appears in `nominatable`, as the owner ruled. Nominating a dead player could not be tried because
+   the game ended on the first execution; the engine test covers it.
+
+No open blocking findings.

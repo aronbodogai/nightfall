@@ -357,6 +357,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | m.nomRefused | Nomination refused:  | A nominálás elutasítva:  |
 | m.exileRefused | Exile refused:  | A száműzés elutasítva:  |
 | m.requestDeclined | Your request was declined by the Storyteller. | A mesélő elutasította a kérésedet. |
+| m.requestSuperseded | {name} is already being voted on, so your nomination request was dropped. You can still nominate someone else today. | {name} már szavazáson van, ezért a nominálási kérésedet töröltük. Ma még mást nominálhatsz. |
 | m.voteCancelled | Vote cancelled. | A szavazás megszakítva. |
 | m.nomsOpen | Nominations are open. | A nominálás megnyílt. |
 | m.nomsClosed | Nominations are closed. | A nominálás lezárult. |

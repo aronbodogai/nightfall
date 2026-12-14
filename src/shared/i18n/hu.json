@@ -355,6 +355,7 @@
     "nomRefused": "A nominálás elutasítva: ",
     "exileRefused": "A száműzés elutasítva: ",
     "requestDeclined": "A mesélő elutasította a kérésedet.",
+    "requestSuperseded": "{name} már szavazáson van, ezért a nominálási kérésedet töröltük. Ma még mást nominálhatsz.",
     "voteCancelled": "A szavazás megszakítva.",
     "nomsOpen": "A nominálás megnyílt.",
     "nomsClosed": "A nominálás lezárult.",

@@ -355,6 +355,7 @@
     "nomRefused": "Nomination refused: ",
     "exileRefused": "Exile refused: ",
     "requestDeclined": "Your request was declined by the Storyteller.",
+    "requestSuperseded": "{name} is already being voted on, so your nomination request was dropped. You can still nominate someone else today.",
     "voteCancelled": "Vote cancelled.",
     "nomsOpen": "Nominations are open.",
     "nomsClosed": "Nominations are closed.",

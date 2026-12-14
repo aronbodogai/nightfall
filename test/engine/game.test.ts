@@ -208,7 +208,7 @@ describe('a full game', () => {
     expect(game.vote?.nominee).toBe(demon.pid);
     // A second request to nominate the same player can no longer be accepted: it goes, and its asker hears.
     expect(game.requests.some((entry) => entry.target === demon.pid)).toBe(false);
-    expect(game.players[other.pid]!.msgs.at(-1)?.text).toMatchObject({ k: 'requestDeclined' });
+    expect(game.players[other.pid]!.msgs.at(-1)?.text).toMatchObject({ k: 'requestSuperseded' });
     expect(attempt(game, host({ type: 'end_day', mode: 'kill' }))).toBe('vote_open');
     expect(hostView.parse(project(game, { role: 'host' })).derived.voteWaiting).toHaveLength(seatList(game).length);
     for (const player of seatList(game)) game = run(game, as(player.pid, { type: 'vote', yes: player.pid !== demon.pid }));
