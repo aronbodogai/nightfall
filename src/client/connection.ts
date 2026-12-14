@@ -37,7 +37,8 @@ export function useRoom(session: Session, onError: (code: ErrorCode) => void) {
       };
       ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token: session.token }));
       ws.onmessage = (event: MessageEvent<string>) => {
-        if (closed) return;
+        // Only the newest socket speaks for this seat: a late message on an older one ("replaced") is ignored.
+        if (closed || socket.current !== ws) return;
         const message = JSON.parse(event.data) as ServerMessage;
         if (message.type === 'pong') {
           offset.current = message.serverNow - (message.sentAt + Date.now()) / 2;
@@ -66,6 +67,7 @@ export function useRoom(session: Session, onError: (code: ErrorCode) => void) {
         }
       };
       ws.onclose = ({ code }) => {
+        if (socket.current !== ws) return;
         clearInterval(heartbeat);
         authenticated.current = false;
         if (closed) return;

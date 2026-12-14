@@ -492,7 +492,7 @@
     "not_started": "A játék még nem kezdődött el. Várj a mesélőre.",
     "game_over": "A játék véget ért. A mesélő új játékot indíthat.",
     "room_full": "A szoba megtelt. Csatlakozz nézőként.",
-    "agents_disabled": "A mesélő kikapcsolta az ügynökhelyeket.",
+    "agents_disabled": "Ebben a szobában az ügynökhelyek ki vannak kapcsolva. A mesélő a Játékosok vagy a Több fülön kapcsolhatja be az \"MI-ügynök játékosok engedélyezése\" lehetőséget.",
     "unknown_player": "Ez a játékos nincs ebben a szobában. Olvasd be újra a nézetet, és egy aktuális játékosazonosítót használj.",
     "bad_role": "Ez a szereplő nincs a szkriptben. Válassz a szkriptből.",
     "bad_selection": "Minden nem utazó játékosra pontosan egy szereplőt válassz ebből a szkriptből, mindegyiket egyszer.",

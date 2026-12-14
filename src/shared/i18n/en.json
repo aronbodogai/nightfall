@@ -492,7 +492,7 @@
     "not_started": "The game has not started yet. Wait for the Storyteller.",
     "game_over": "The game is over. The Storyteller can start a new game.",
     "room_full": "The room is full. Join as a spectator instead.",
-    "agents_disabled": "The Storyteller has turned agent seats off.",
+    "agents_disabled": "Agent seats are off in this room. The Storyteller can turn on \"Allow AI agent players\" on the Players or More tab.",
     "unknown_player": "That player is not in this room. Read the view again and use a current player id.",
     "bad_role": "That character is not on this script. Pick one from the script.",
     "bad_selection": "Choose exactly one character per non-Traveller player, each once, from this script.",

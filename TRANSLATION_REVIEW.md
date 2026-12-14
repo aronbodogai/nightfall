@@ -438,7 +438,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | errors.not_started | The game has not started yet. Wait for the Storyteller. | A játék még nem kezdődött el. Várj a mesélőre. |
 | errors.game_over | The game is over. The Storyteller can start a new game. | A játék véget ért. A mesélő új játékot indíthat. |
 | errors.room_full | The room is full. Join as a spectator instead. | A szoba megtelt. Csatlakozz nézőként. |
-| errors.agents_disabled | The Storyteller has turned agent seats off. | A mesélő kikapcsolta az ügynökhelyeket. |
+| errors.agents_disabled | Agent seats are off in this room. The Storyteller can turn on "Allow AI agent players" on the Players or More tab. | Ebben a szobában az ügynökhelyek ki vannak kapcsolva. A mesélő a Játékosok vagy a Több fülön kapcsolhatja be az "MI-ügynök játékosok engedélyezése" lehetőséget. |
 | errors.unknown_player | That player is not in this room. Read the view again and use a current player id. | Ez a játékos nincs ebben a szobában. Olvasd be újra a nézetet, és egy aktuális játékosazonosítót használj. |
 | errors.bad_role | That character is not on this script. Pick one from the script. | Ez a szereplő nincs a szkriptben. Válassz a szkriptből. |
 | errors.bad_selection | Choose exactly one character per non-Traveller player, each once, from this script. | Minden nem utazó játékosra pontosan egy szereplőt válassz ebből a szkriptből, mindegyiket egyszer. |

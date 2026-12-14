@@ -84,6 +84,8 @@ function Town({ context, code }: { context: Context; code: string }) {
   const waiting = game.pending.map((id) => game.players[id]).filter((player): player is PlayerState => !!player);
   return <section className="stack">
     {!game.locked && <JoinCard code={code} />}
+    {/* Agents are refused while this is off; the setting also lives on More. */}
+    {!game.locked && <label className="check"><input type="checkbox" checked={game.agentsAllowed} onChange={(event) => send({ type: 'set_agents', allowed: event.currentTarget.checked })} /> {t.t('allowAgents')}</label>}
     {game.locked && <TownCircle seats={seats.map((player) => ({
       pid: player.pid, name: player.name, alive: player.alive,
       label: role(player.role) ? roleName(t, role(player.role)) : undefined,
