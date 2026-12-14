@@ -13,6 +13,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | ui.aliveCount | {alive} of {total} alive | {total} játékosból {alive} él |
 | ui.allowAgents | Allow AI agent players (labelled 🤖) | MI-ügynök játékosok engedélyezése (🤖 jelöléssel) |
 | ui.askPlayer | Ask the player to choose | Kérd meg a játékost, hogy válasszon |
+| ui.askAgain | Ask again | Kérdezd újra |
 | ui.back | Back | Vissza |
 | ui.backHome | Back to start | Vissza a kezdőlapra |
 | ui.bagPlayers | {n} players get a character from the bag (Travellers not counted). | {n} játékos kap karaktert a zsákból (az utazók nem számítanak). |
@@ -89,6 +90,8 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | ui.inbox | Inbox | Üzenetek |
 | ui.inboxOf | Messages to {name} | Üzenetek neki: {name} |
 | ui.infoFor | Information for {name} | Információ neki: {name} |
+| ui.infoNotSent | Information not sent yet. | Az információt még nem küldted el. |
+| ui.infoSent | Sent | Elküldve |
 | ui.infoToSend | Information to send | Elküldendő információ |
 | ui.jinxes | Jinxes | Rontások |
 | ui.join | Join | Csatlakozás |
@@ -167,6 +170,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | ui.pause | Pause | Szünet |
 | ui.phase | Phase | Szakasz |
 | ui.picks | Picks | Választások |
+| ui.picksChanged | Changed from the usual {n}: the player will be asked for this many. | Eltér a szokásos {n} választástól: a játékos ennyit kap. |
 | ui.play | Play | Lejátszás |
 | ui.player | Player | Játékos |
 | ui.players | Players | Játékosok |
