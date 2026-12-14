@@ -160,6 +160,7 @@ describe('a full game', () => {
     expect(attempt(game, host({ type: 'send_demon_info' }))).toBe('bad_step');
     game = run(game, host({ type: 'send_minion_info' }));
     expect(game.players[minion.pid]!.evilInfo?.demon).toEqual([demon.name]);
+    expect(game.steps.find((s) => s.kind === 'minion_info')?.status).toBe('answered');
     game = run(game, host({ type: 'send_demon_info' }));
     expect(game.players[demon.pid]!.evilInfo?.minions).toEqual([minion.name]);
     expect(game.players[demon.pid]!.evilInfo?.bluffs).toHaveLength(3);

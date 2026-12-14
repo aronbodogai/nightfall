@@ -707,6 +707,7 @@ function host(g: Game, a: HostCommand & { at: number }): Result | GameError | un
       if (g.phase !== 'night') return 'not_night';
       if (!st || st.kind !== (a.type === 'send_minion_info' ? 'minion_info' : 'demon_info')) return 'bad_step';
       if (a.type === 'send_minion_info') sendMinionInfo(g, at); else sendDemonInfo(g, at);
+      st.status = 'answered';
       g.stepIdx += 1; enterStep(g);
       return undefined;
     }

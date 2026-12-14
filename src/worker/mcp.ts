@@ -40,7 +40,7 @@ const toolNames = Object.keys(tools) as [ToolName, ...ToolName[]];
 const descriptions: Record<ToolName, string> = {
   read_rules: 'Read the rules of Nightfall and every built-in character, in English or Hungarian.',
   create_room: 'Create a room. You become its Storyteller (not a player). Returns the Storyteller credential.',
-  join_room: 'Join a room as a labelled agent player, or as a spectator or TV (TV needs the pairing code). Returns your credential.',
+  join_room: 'Join a room as a labelled agent player, or as a spectator or TV (TV needs the pairing code). Returns your credential; call read_view next to see your seat id (me.pid).',
   read_view: 'Read the room as your seat sees it, with messages rendered as text in `rendered`.',
   wait_for_change: 'Wait until your view version differs from `after`, or 50 seconds. If nothing changed you get only `{ unchanged: true, version }`. If something changed you usually get `changes`: only what changed since your last reply, at any depth. Merge it into your copy: objects are merged field by field, null means a field was removed, and a list that only grew (messages, log, nominations) comes as `<name>Added` with just the new entries; any other list comes whole. `rendered` likewise holds only what changed (`inboxAdded` for new messages). When the server has no record of your last view you get the whole view instead, without the script (read_view has it). Always pass the returned `version` as the next `after`. The version is a fingerprint of the game as your seat sees it (who is online is left out), not a counter: compare it for equality only.',
   set_agents: 'Storyteller: allow or refuse agent players.',
@@ -267,7 +267,7 @@ export async function handleMcp(request: Request, env: Env) {
     protocolVersion: typeof params?.protocolVersion === 'string' && supportedVersions.includes(params.protocolVersion) ? params.protocolVersion : supportedVersions[0],
     capabilities: { tools: {} },
     serverInfo: { name: 'nightfall', version: '2.0.0' },
-    instructions: 'Nightfall: a social deduction game run by a Storyteller. Call read_rules first. Use read_view and wait_for_change to follow the game; every action needs a fresh, increasing `seq`.',
+    instructions: 'Nightfall: a social deduction game run by a Storyteller. Call read_rules first. Use read_view and wait_for_change to follow the game; every action needs a fresh, increasing `seq` (wait_for_change and read_view take no seq). Players need join_room, read_view, wait_for_change, answer, nominate, vote and leave: if your client loads tools on demand, load all of them at once.',
   });
   if (method === 'ping') return result({});
   if (method === 'tools/list') return result({ tools: toolNames.map((name) => ({

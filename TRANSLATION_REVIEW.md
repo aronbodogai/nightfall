@@ -339,8 +339,8 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | m.exileFailed | Not enough support to exile {name} ({n} of {need}). | Nincs elég támogatás {name} száműzéséhez ({n}/{need}). |
 | m.onBlock | {name} is on the block with {n}. | {name} a vérpadon, {n} szavazattal. |
 | m.tie | Tie at {n}: nobody is on the block. | Döntetlen {n} szavazattal: senki sincs a vérpadon. |
-| m.notEnough | {n} votes: not enough ({need} needed). | {n} szavazat: nem elég ({need} kell). |
-| m.notEnoughBeat | {n} votes: not enough (needs more than {best}). | {n} szavazat: nem elég ({best}-nál/nél több kell). |
+| m.notEnough | Votes: {n}. Not enough ({need} needed). | {n} szavazat: nem elég ({need} kell). |
+| m.notEnoughBeat | Votes: {n}. Not enough (needs more than {best}). | {n} szavazat: nem elég ({best}-nál/nél több kell). |
 | m.voteLog | Vote on {name}: {n} ({voters}).  | Szavazás róla: {name}: {n} ({voters}).  |
 | m.voteMsg | Vote on {name}: {n}.  | Szavazás róla: {name}: {n}.  |
 | m.executedSurvives | {name} is executed… but does not die. | {name} kivégzése megtörtént… de nem hal meg. |

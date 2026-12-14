@@ -88,7 +88,7 @@ Confirmed from round 2:
 - A replaced nomination request appears as a new row, and its buttons wait briefly before they work.
 
 Findings and what changed:
-1. **Agent seats off with no hint.** The home-page checkbox click did not register. Four agents got `agents_disabled`
+1. **Agent seats off with no hint.** The home-page checkbox is on by default, so the host's click turned it off. Four agents got `agents_disabled`
    and then `rate_limit` while they retried. Fixed: the lobby Players tab has the "Allow AI agent players" switch,
    and `agents_disabled` says where to turn it on.
 2. **A player who is not the Duelist could send a duel** and got `ok`. Fixed: the engine refuses unless the player
@@ -129,5 +129,30 @@ Findings and what changed:
    Minions), not a code issue.
 5. Self-nomination appears in `nominatable`, as the owner ruled. Nominating a dead player could not be tried because
    the game ended on the first execution; the engine test covers it.
+
+No open blocking findings.
+
+## Round 5: ten agents, rooms NPJB (MCP host) and NBYC (Chrome host)
+
+Ten Haiku agents. NPJB was hosted through MCP and ended on day 1 by Storyteller decision so the same agents could
+move to NBYC, hosted from Chrome. NBYC ran 8 nights to its natural end: **evil wins, only two players remain**.
+Roles: Ana Hollow (Demon), Ivy Hexer, Dee Whisperer; Cy Oracle, Ben Twin, Eli Sentinel, Fay Tracker,
+Gus Magistrate, Jo Census Taker, Hal Witness. No day reached the vote threshold: the evil team voted no and many
+good agents abstained. All ten agents finished, with no tool errors, rate limits or hidden-information leaks.
+Every `wait_for_change` reply after the first was a diff.
+
+Findings and what changed:
+1. **Minion and Demon info steps stayed `pending`** after the info was sent, so the host list showed no ✓. Fixed:
+   sending marks the step answered.
+2. **"1 votes: not enough"**. Fixed: the result now reads "Votes: 1. Not enough (3 needed)." in English.
+3. **Tools loaded on demand were missed.** Most agents' first ToolSearch cut off `wait_for_change` and `vote`.
+   One agent sent `seq` to `wait_for_change`. Fixed: the server instructions list the player tools to load
+   together and say which tools take no `seq`.
+4. **`join_room` has no pid.** The `join_room` description now says to call `read_view` for `me.pid`.
+5. The Witness (cursed by the Hexer the night they died) named Cy, a good player. That is the Hexer's malfunction,
+   as the rules intend.
+6. Agents waited 1–2 minutes during nominations: that was the host's pace, not a stall.
+7. Rules questions for the owner: which seats are the Census Taker's "left", and whether the Hollow's double kill
+   should be shown to the Demon as its own choice.
 
 No open blocking findings.
