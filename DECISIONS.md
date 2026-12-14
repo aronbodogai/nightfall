@@ -63,3 +63,4 @@ Platform defaults carried over from Mystery Stock Market and Time Budget. They h
 - **Host How to play (Claude, 2026-12-14):** the Storyteller sees the rules pop-up once per device, not once per room; players still see it once per room.
 - **Demon bluffs (Claude, 2026-12-14):** bluffs are stored as role references so each phone shows them in its own language; the old message form failed the state schema.
 - **Duel requests (Claude, 2026-12-14):** only a player shown the Duelist may send a duel request; anyone else is refused, matching the button that only the Duelist sees.
+- **Nominations (owner, 2026-12-14):** a player may nominate themselves; a dead player cannot be nominated. This replaces the rules' earlier "dead players can be nominated"; GAME_RULES.md updated at the owner's word.

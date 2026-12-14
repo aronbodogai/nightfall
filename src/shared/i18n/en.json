@@ -322,6 +322,7 @@
     "dayNoDeath": "Day {n}. Nobody died in the night.",
     "unknownPlayer": "Unknown player.",
     "deadCannotNominate": "{name} is dead and cannot nominate.",
+    "deadCannotBeNominated": "{name} is dead and cannot be nominated.",
     "alreadyNominated": "{name} already nominated today.",
     "wasNominated": "{name} was already nominated today.",
     "voteInProgress": "A vote is already in progress.",

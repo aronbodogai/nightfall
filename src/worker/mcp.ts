@@ -42,7 +42,7 @@ const descriptions: Record<ToolName, string> = {
   create_room: 'Create a room. You become its Storyteller (not a player). Returns the Storyteller credential.',
   join_room: 'Join a room as a labelled agent player, or as a spectator or TV (TV needs the pairing code). Returns your credential.',
   read_view: 'Read the room as your seat sees it, with messages rendered as text in `rendered`.',
-  wait_for_change: 'Wait until your view version differs from `after`, or 25 seconds. If nothing changed you get only `{ unchanged: true, version }`; otherwise the view, without the script (read_view has it). The version is a fingerprint of the game as your seat sees it (who is online is left out), not a counter: compare it for equality only.',
+  wait_for_change: 'Wait until your view version differs from `after`, or 50 seconds. If nothing changed you get only `{ unchanged: true, version }`. If something changed you usually get `changes`: only the view fields (and fields of `me`) whose value changed, with their new value; a list that only grew (messages, log, nominations) comes as `<name>Added` with just the new entries. `rendered` likewise holds only what changed (`inboxAdded` for new messages). When the server has no record of your last view you get the whole view instead, without the script (read_view has it). Always pass the returned `version` as the next `after`. The version is a fingerprint of the game as your seat sees it (who is online is left out), not a counter: compare it for equality only.',
   set_agents: 'Storyteller: allow or refuse agent players.',
   pair_tv: 'Storyteller: get a 6-digit TV pairing code, valid 10 minutes.',
   kick: 'Storyteller: remove a player before the game, or a player waiting to be seated during it.',
@@ -118,6 +118,10 @@ const outputs: Record<ToolName, z.ZodType> = {
   wait_for_change: z.union([
     z.strictObject({ unchanged: z.literal(true), version: z.string(), serverNow: z.number(), lastSeq: z.number().int().nonnegative() }),
     agentView.extend({ view: z.record(z.string(), z.unknown()) }),
+    z.strictObject({
+      changes: z.record(z.string(), z.unknown()), version: z.string(), serverNow: z.number(), lastSeq: z.number().int().nonnegative(),
+      rendered: z.record(z.string(), z.unknown()),
+    }),
   ]),
 };
 const failure = z.strictObject({ ok: z.literal(false), code: errors, message: z.string() });
@@ -179,12 +183,38 @@ function render(view: RoomView, lang: Language) {
   };
 }
 
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+// The fields of `next` that differ from `before`. A list that only grew is sent as `<key>Added` with the new
+// entries; `nested` names objects compared field by field (the seat's own `me`).
+function delta(before: Record<string, unknown>, next: Record<string, unknown>, nested: string[] = []) {
+  const out: Record<string, unknown> = {};
+  for (const key of new Set([...Object.keys(before), ...Object.keys(next)])) {
+    if (key === 'version' || key === 'script') continue;
+    const a = before[key]; const b = next[key];
+    if (same(a, b)) continue;
+    if (nested.includes(key) && a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a)) {
+      out[key] = delta(a as Record<string, unknown>, b as Record<string, unknown>);
+    } else if (Array.isArray(a) && Array.isArray(b) && b.length > a.length && a.every((entry, i) => same(entry, b[i]))) {
+      out[`${key}Added`] = b.slice(a.length);
+    } else out[key] = b ?? null;
+  }
+  return out;
+}
+
 // read_view sends the whole view. A long poll repeats itself, so wait_for_change sends only the version when
-// nothing changed, and otherwise leaves out the script, which only changes in the lobby and is in read_view.
-export function viewReply(data: { view: RoomView; serverNow: number; lastSeq: number }, after: string | undefined, lang: Language) {
-  const { view, serverNow, lastSeq } = data;
-  if (after === undefined) return { ...data, rendered: render(view, lang) };
+// nothing changed, only the changed fields when the room still has the view this seat saw last, and otherwise
+// the view without the script, which only changes in the lobby and is in read_view.
+export function viewReply(data: { view: RoomView; serverNow: number; lastSeq: number; previous?: RoomView }, after: string | undefined, lang: Language) {
+  const { view, serverNow, lastSeq, previous } = data;
+  if (after === undefined) return { view, serverNow, lastSeq, rendered: render(view, lang) };
   if (view.version === after) return { unchanged: true as const, version: view.version, serverNow, lastSeq };
+  if (previous) {
+    return {
+      changes: delta(previous as unknown as Record<string, unknown>, view as unknown as Record<string, unknown>, ['me', 'game']),
+      version: view.version, serverNow, lastSeq,
+      rendered: delta(render(previous, lang), render(view, lang)),
+    };
+  }
   const { script: _script, ...lean } = view as RoomView & { script?: unknown };
   return { view: lean, serverNow, lastSeq, rendered: render(view, lang) };
 }
@@ -201,7 +231,7 @@ async function call(env: Env, principal: string, name: ToolName, args: Record<st
   const { code, token: secret, language: _language, ...input } = args as { code: string; token: string; language?: string };
   // The Durable Object stub's RPC types are too deep for the checker here; these are the Room methods' types.
   const room = env.ROOMS.getByName(code) as unknown as {
-    agentView(secret: string, principal: string, after?: string): Promise<{ ok: true; data: { view: RoomView; serverNow: number; lastSeq: number } } | { ok: false; code: ErrorCode }>;
+    agentView(secret: string, principal: string, after?: string): Promise<{ ok: true; data: { view: RoomView; serverNow: number; lastSeq: number; previous?: RoomView } } | { ok: false; code: ErrorCode }>;
     agentAction(secret: string, principal: string, intent: Intent): Promise<Reply>;
   };
   if (name === 'read_view' || name === 'wait_for_change') {

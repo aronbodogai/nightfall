@@ -340,6 +340,8 @@ describe('a full game', () => {
     expect(attempt(game, as(heir.pid, { type: 'duel', target: debtor.pid }))).toBe('refused');
     game = run(game, host({ type: 'resolve_duel', id: game.requests.at(-1)!.id, kill: true }));
     expect(game.players[heir.pid]!.alive).toBe(false);
+    // A dead player cannot be nominated.
+    expect(attempt(game, host({ type: 'open_vote', nominator: duelist.pid, nominee: heir.pid }))).toBe('refused');
     expect(attempt(game, as(duelist.pid, { type: 'duel', target: debtor.pid }))).toBe('refused');
     expect(attempt(game, host({ type: 'resolve_duel', id: 999, kill: false }))).toBe('no_request');
     // The Witness learns an evil player when they die.

@@ -453,6 +453,7 @@ export function nominationProblem(g: Game, nominator: string, nominee: string): 
   const a = g.players[nominator]; const b = g.players[nominee];
   if (!a || !b || !g.seats.includes(nominator) || !g.seats.includes(nominee)) return L('unknownPlayer');
   if (!a.alive) return L('deadCannotNominate', { name: a.name });
+  if (!b.alive) return L('deadCannotBeNominated', { name: b.name });
   if (a.nominated) return L('alreadyNominated', { name: a.name });
   if (b.wasNominated) return L('wasNominated', { name: b.name });
   if (g.vote) return L('voteInProgress');

@@ -61,7 +61,8 @@ it('validates an Access assertion and sends only seat projections through tools'
     const version = (before.data as { view: { version: string } }).view.version;
     const wait = tool('wait_for_change', { ...credential, after: version });
     expect(await tool('start_game', { ...credential, seq: 3 })).toMatchObject({ code: 'ok' });
-    expect((await wait).data).toMatchObject({ view: { kind: 'host', game: { phase: 'night' } } });
+    // The room still has the view read_view sent, so the wait answers with only the changed fields.
+    expect((await wait).data).toMatchObject({ changes: { game: { phase: 'night' } } });
     // A player's view holds their own character and nobody else's.
     const ada = seats[0]!;
     const seen = await tool('read_view', { code: host.code, token: ada.session.token, language: 'hu' }, ada.subject);
@@ -78,6 +79,16 @@ it('validates an Access assertion and sends only seat projections through tools'
     expect('script' in changed.view).toBe(false);
     expect(changed.rendered).toBeTruthy();
     expect('script' in (viewReply(snapshot, undefined, 'en') as { view: object }).view).toBe(true);
+    // With the view this seat saw last, a change sends only the changed fields; a grown list sends its new entries.
+    type Loose = Record<string, unknown> & { me: Record<string, unknown> & { msgs: unknown[] } };
+    const last = snapshot.view as unknown as Loose;
+    const next = { ...last, version: 'next-version', announce: { k: 'dayN', p: { n: 9 } }, me: { ...last.me, msgs: [...last.me.msgs, { at: 1, text: { k: 'nomsNotOpen' } }] } };
+    const delta = viewReply({ ...snapshot, view: next as never, previous: snapshot.view }, after, 'en') as unknown as { changes: Loose & { me: Record<string, unknown> }; rendered: Record<string, unknown>; version: string };
+    expect(delta.version).toBe('next-version');
+    expect(Object.keys(delta.changes).sort()).toEqual(['announce', 'me']);
+    expect(delta.changes.me).toEqual({ msgsAdded: [{ at: 1, text: { k: 'nomsNotOpen' } }] });
+    expect(delta.rendered.inboxAdded).toHaveLength(1);
+    expect('character' in delta.rendered).toBe(false);
     // Players cannot send Storyteller intents, and unknown fields are refused.
     expect(await tool('declare_winner', { code: host.code, token: ada.session.token, seq: 1, side: 'evil' }, ada.subject)).toMatchObject({ code: 'forbidden' });
     expect(await tool('nominate', { code: host.code, token: ada.session.token, seq: 2, target: 'p2', extra: 1 }, ada.subject)).toMatchObject({ code: 'bad_input' });

@@ -324,6 +324,7 @@ Hungarian strings are pending native-speaker review. Each Hungarian rules captio
 | m.dayNoDeath | Day {n}. Nobody died in the night. | {n}. nap. Az éjjel senki sem halt meg. |
 | m.unknownPlayer | Unknown player. | Ismeretlen játékos. |
 | m.deadCannotNominate | {name} is dead and cannot nominate. | {name} halott, nem nominálhat. |
+| m.deadCannotBeNominated | {name} is dead and cannot be nominated. | {name} halott, nem lehet nominálni. |
 | m.alreadyNominated | {name} already nominated today. | {name} ma már nominált. |
 | m.wasNominated | {name} was already nominated today. | {name} ma már nominálva volt. |
 | m.voteInProgress | A vote is already in progress. | Már folyik egy szavazás. |

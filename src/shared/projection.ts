@@ -154,7 +154,7 @@ function playerProjection(game: Game, player: PlayerState, table: Omit<PublicVie
       canNominate,
       canDuel: seated && day && player.alive && shown === 'duelist' && !player.duelUsed,
       // Only the players this seat could nominate right now; empty while it cannot nominate.
-      nominatable: canNominate ? seatList(game).filter((target) => !target.wasNominated).map((target) => target.pid) : [],
+      nominatable: canNominate ? seatList(game).filter((target) => target.alive && !target.wasNominated).map((target) => target.pid) : [],
       exilable: day ? seatList(game).filter((target) => !exileProblem(game, target.pid)).map((target) => target.pid) : [],
       request: request ? { kind: request.kind, target: request.target } : null,
       prompt: player.prompt,

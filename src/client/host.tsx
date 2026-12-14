@@ -399,7 +399,7 @@ function Day({ context }: { context: Context }) {
         <label className="field">{t.t('nominator')}<select value={nominator} onChange={(event) => setNominator(event.currentTarget.value)}>
           <option value="">—</option>{seats.filter((player) => player.alive && !player.nominated).map((player) => <option key={player.pid} value={player.pid}>{player.name}</option>)}</select></label>
         <label className="field">{t.t('nominee')}<select value={nominee} onChange={(event) => setNominee(event.currentTarget.value)}>
-          <option value="">—</option>{seats.filter((player) => !player.wasNominated).map((player) => <option key={player.pid} value={player.pid}>{player.name}</option>)}</select></label>
+          <option value="">—</option>{seats.filter((player) => player.alive && !player.wasNominated).map((player) => <option key={player.pid} value={player.pid}>{player.name}</option>)}</select></label>
       </div>
       <button type="button" className="primary block" disabled={!nominator || !nominee} onClick={() => { send({ type: 'open_vote', nominator, nominee }); setNominator(''); setNominee(''); }}>{t.t('openVote')}</button>
       {travellers.length > 0 && <div className="row">{travellers.filter((player) => !game.exiledToday.includes(player.pid)).map((player) =>

@@ -322,6 +322,7 @@
     "dayNoDeath": "{n}. nap. Az éjjel senki sem halt meg.",
     "unknownPlayer": "Ismeretlen játékos.",
     "deadCannotNominate": "{name} halott, nem nominálhat.",
+    "deadCannotBeNominated": "{name} halott, nem lehet nominálni.",
     "alreadyNominated": "{name} ma már nominált.",
     "wasNominated": "{name} ma már nominálva volt.",
     "voteInProgress": "Már folyik egy szavazás.",
